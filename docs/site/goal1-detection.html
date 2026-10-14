@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Detection &amp; Attribution</title>
+<meta name="description" content="Goal 1 of EnergyMind: how readings are checked, how detectors work, and how grid events, equipment faults and data problems are told apart.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/></svg>EnergyMind</a>
+    <nav class="nav" aria-label="Pages">
+      <a href="index.html">Overview</a>
+      <a href="goal1-detection.html" aria-current="page">1 · Detection</a>
+      <a href="goal2-confidence.html">2 · Confidence</a>
+      <a href="goal3-governance.html">3 · Decisions</a>
+      <a href="goal4-noosphere.html">4 · Sharing</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page">
+  <aside class="toc" aria-label="On this page">
+    <p class="toc-title">Goal 1</p>
+    <ol>
+      <li><a href="#job">The job</a></li>
+      <li><a href="#pipeline">The pipeline</a></li>
+      <li><a href="#collect">1 · Collect</a></li>
+      <li><a href="#checks">2 · Sanity checks</a></li>
+      <li><a href="#expected">3 · Expected values</a></li>
+      <li><a href="#features">4 · Measurements</a></li>
+      <li><a href="#detectors">5 · Detectors</a></li>
+      <li><a href="#incidents">6 · Incidents</a></li>
+      <li><a href="#evidence">7 · Evidence card</a></li>
+      <li><a href="#attribution">8 · What is it?</a></li>
+      <li><a href="#coverage">Coverage</a></li>
+      <li><a href="#example">Worked example</a></li>
+      <li><a href="#trained">What is trained</a></li>
+      <li><a href="#goal4">Link to Goal 4</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section class="hero" id="job">
+      <p class="eyebrow">Goal 1 · Anomaly &amp; bias detection</p>
+      <h1>Find what is wrong, then say what kind of wrong</h1>
+      <p class="lead">Goal 1 watches every reading from the neighborhood and produces <strong>incidents</strong>. Each incident gets a first verdict: <span class="cls cls-grid">GRID EVENT</span> (the grid really changed), <span class="cls cls-equip">EQUIPMENT FAULT</span> (a device really broke), <span class="cls cls-data">DATA PROBLEM</span> (the measurement is wrong), <span class="cls cls-amb">AMBIGUOUS</span> or <span class="cls cls-amb">UNCLASSIFIED</span>.</p>
+      <div class="grid2">
+        <div class="card"><p class="eyebrow">Input</p><p>Readings from the transformer meter (every minute), 55 smart meters and solar meters (every 15 minutes), weather, and records (phases, meter models, calibration dates).</p></div>
+        <div class="card"><p class="eyebrow">Output, sent to Goal 2</p><p>Incidents, each with its flags, an <strong>evidence card</strong> of about 20 clues, and a first verdict.</p></div>
+      </div>
+      <p class="note">What the challenge asks for: monitor voltage, current, power quality and smart-meter readings; detect equipment faults, degraded sensors, biased, corrupted or falsified readings and natural equipment failures; and <strong>distinguish a genuine grid event from a data-quality problem</strong>.</p>
+    </section>
+
+    <section id="pipeline">
+      <h2>The pipeline at a glance</h2>
+      <p class="chain">
+        <span class="node">Collect</span><span class="arrow">→</span>
+        <span class="node">Sanity checks</span><span class="arrow">→</span>
+        <span class="node">Expected values</span><span class="arrow">→</span>
+        <span class="node">Measurements</span><span class="arrow">→</span>
+        <span class="node">Detectors</span><span class="arrow">→</span>
+        <span class="node">Incidents</span><span class="arrow">→</span>
+        <span class="node">Evidence card</span><span class="arrow">→</span>
+        <span class="node">What is it?</span>
+      </p>
+      <p>Two speeds run in parallel:</p>
+      <ul>
+        <li><strong>Fast path, every minute:</strong> the transformer meter is checked for sudden dips, spikes and outages, and "last gasp" messages (a meter's final message when it loses power) are watched. Emergencies open an incident immediately.</li>
+        <li><strong>Normal cycle, every 15 minutes:</strong> everything else.</li>
+        <li><strong>Slow cycle, once a day:</strong> drift, the street's energy balance and connection trends, which only show up over days.</li>
+      </ul>
+    </section>
+
+    <section id="collect">
+      <p class="sec-num">STEP 1</p>
+      <h2>Collect and line up the readings</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>What</th><th>How</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>One snapshot per 15 minutes</td><td>All sensors' readings for, say, 14:00–14:15 are placed in one table. Transformer data (every minute) is averaged to 15 minutes; the minute data is kept for the fast path.</td><td>So every sensor can be compared with every other one at the same moment.</td></tr>
+          <tr><td>Waiting for late data</td><td>The snapshot is closed 5 minutes after the period ends.</td><td>Smart meters often send in batches. A reading that is late is not yet "missing".</td></tr>
+          <tr><td>Very late data</td><td>If a reading arrives after the snapshot closed, the incidents it touches are re-checked. If a verdict changes, the logbook records it.</td><td>Nothing is decided on incomplete data without a way to correct it.</td></tr>
+          <tr><td>Units</td><td>Voltage converted to per-unit (V ÷ 230). Times stored in UTC; calendar features use Tunisian local time.</td><td>Same scale everywhere.</td></tr>
+        </tbody>
+      </table></div>
+      <p><span class="who who-rule">Fixed rule</span> Nothing here is learned.</p>
+    </section>
+
+    <section id="checks">
+      <p class="sec-num">STEP 2</p>
+      <h2>Sanity checks</h2>
+      <p>These checks catch readings that are broken in form, not in meaning. <strong>A failed check does not delete the reading.</strong> It becomes a clue for the next steps.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Check</th><th>Rule (simple words)</th><th>Typical cause</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">V-01</td><td>All required fields are present and are numbers</td><td>Corrupted message</td></tr>
+          <tr><td class="mono">V-02</td><td>The meter ID exists in our records</td><td>Configuration error, fake device</td></tr>
+          <tr><td class="mono">V-03</td><td>No duplicate time, no time in the future, aligned on the 15-minute grid</td><td>Clock fault, replayed data</td></tr>
+          <tr><td class="mono">V-04</td><td>Physically possible: voltage ≥ 0, power factor between −1 and 1, current ≥ 0</td><td>Corruption</td></tr>
+          <tr><td class="mono">V-05</td><td>Power is within a believable range for that home; a ×1000 jump suggests watts mixed up with kilowatts</td><td>Unit error</td></tr>
+          <tr><td class="mono">V-06</td><td>The energy counter never goes down</td><td>Corruption, tampering</td></tr>
+          <tr><td class="mono">V-07</td><td>The reading arrived before the snapshot closed</td><td>Network problem or power cut</td></tr>
+          <tr><td class="mono">V-08</td><td>Device messages are recorded (last gasp, tamper, restart)</td><td>Device events</td></tr>
+        </tbody>
+      </table></div>
+      <p><span class="who who-rule">Fixed rule</span> Built with the <span class="mono">pandera</span> data-validation library.</p>
+    </section>
+
+    <section id="expected">
+      <p class="sec-num">STEP 3 · THE HEART OF GOAL 1</p>
+      <h2>Compute what each sensor should read</h2>
+      <p>Instead of asking "is this number strange?", we ask "is this number different from what physics and the neighbors say it should be?". Six "expected value" models answer that question. Detectors then look at the <strong>gap</strong> (measured − expected), not at the raw number.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Model</th><th>The idea in simple words</th><th>Formula</th><th>Learned?</th><th>Catches</th></tr></thead>
+        <tbody>
+          <tr><td><strong>R1 · Consumption profile</strong></td><td>What this home normally uses at this hour of the week, this season, at this temperature</td><td class="mono">normal(hour, season) + β × heat</td><td><span class="who who-learn">Per home</span></td><td>Sudden consumption changes not explained by the weather (tampering)</td></tr>
+          <tr><td><strong>R2 · Virtual voltage sensor</strong></td><td>What this home's voltage should be, given its neighbors, the transformer and its own current</td><td class="mono">a + b·V_neighbors + c·V_transformer − z·I_own</td><td><span class="who who-learn">Per home</span></td><td>Offset, drift, scaling, noise; telling real events from bad data</td></tr>
+          <tr><td><strong>R3 · Energy balance</strong></td><td>Energy out of the transformer should equal what homes use minus solar, plus normal losses</td><td class="mono">gap = E_TM − Σ E_homes − losses</td><td><span class="who who-learn">Losses fitted</span></td><td>Under-reporting, scaling errors, rising losses</td></tr>
+          <tr><td><strong>R4 · Solar expectation</strong></td><td>How much a solar system should produce under today's sunlight</td><td class="mono">efficiency × size × sunlight</td><td><span class="who who-learn">Per system</span></td><td>Broken inverter vs broken solar meter</td></tr>
+          <tr><td><strong>R5 · Meter self-consistency</strong></td><td>The meter's own numbers must fit together</td><td class="mono">√(P²+Q²) = V×I · counter change = power × time</td><td><span class="who who-rule">Pure physics</span></td><td>One wrong channel, corrupted counter</td></tr>
+          <tr><td><strong>R6 · Connection resistance</strong></td><td>How much this home's voltage dips per ampere it draws, re-measured daily</td><td class="mono">z from 7 days of V vs I</td><td><span class="who who-learn">Rolling</span></td><td>Loose or degrading connection</td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout">
+        <h3>Why the virtual sensor separates real from fake</h3>
+        <p>During a <strong>real</strong> voltage drop, the neighbors and the transformer drop too, so the expected value drops along with the reading. The gap stays small.</p>
+        <p>When a <strong>meter is wrong</strong>, nothing else moves, so the expected value stays put. The gap becomes large. The separation comes out of the physics, without any guessing.</p>
+      </div>
+      <h3>Safety measures for the expected values</h3>
+      <ul>
+        <li><strong>Neighbors are combined with a median</strong>, so one broken neighbor cannot distort everyone's expectation. Meters that already have an open data-problem incident are left out.</li>
+        <li>If fewer than 3 neighbors have valid data, only the transformer is used, and the evidence is marked as weaker (Goal 2 lowers confidence).</li>
+        <li>Monthly retraining <strong>skips time periods with incidents</strong>. Otherwise a drifting meter would slowly be learned as "normal".</li>
+        <li>Gaps are measured in "standard deviations": how unusual the gap is compared with that meter's normal day-to-day noise, measured robustly so a few outliers cannot inflate it.</li>
+      </ul>
+      <figure>
+        <div class="fig">
+          <svg class="sv" viewBox="0 0 640 244" role="img" aria-label="A meter's measured voltage slowly drifts above the expected value. The gap grows a little every day and the drift detector raises an alarm on day 17, when the gap reaches 0.9 percent.">
+            <line x1="60" y1="20" x2="60" y2="200" class="s-muted"/>
+            <line x1="60" y1="200" x2="600" y2="200" class="s-muted"/>
+            <text x="54" y="124" text-anchor="end" class="t-mono">0 %</text>
+            <text x="54" y="74" text-anchor="end" class="t-mono">+1 %</text>
+            <text x="54" y="24" text-anchor="end" class="t-mono">+2 %</text>
+            <line x1="60" y1="70" x2="600" y2="70" class="s-line" stroke-dasharray="2 4"/>
+            <polygon points="150,120 150,121 168,115 186,117 204,111 222,110 240,103 258,104 276,96 294,97 312,88 330,89 348,80 366,77 384,73 402,70 420,64 438,62 456,55 474,55 492,48 510,46 528,40 546,39 564,32 582,31 600,26 600,120" class="f-data-soft"/>
+            <line x1="60" y1="120" x2="600" y2="120" class="s-acc" stroke-width="2" stroke-dasharray="7 5"/>
+            <polyline points="60,118 78,123 96,119 114,122 132,117 150,121 168,115 186,117 204,111 222,110 240,103 258,104 276,96 294,97 312,88 330,89 348,80 366,77 384,73 402,70 420,64 438,62 456,55 474,55 492,48 510,46 528,40 546,39 564,32 582,31 600,26" class="s-data" stroke-width="2.2"/>
+            <line x1="150" y1="20" x2="150" y2="200" class="s-muted" stroke-dasharray="3 4"/>
+            <line x1="366" y1="20" x2="366" y2="200" class="s-bad" stroke-width="1.5"/>
+            <text x="156" y="172" class="t-muted">drift starts (day 5)</text>
+            <text x="372" y="172" class="t-bad">drift alarm: day 17, gap +0.9 %</text>
+            <text x="60" y="216" class="t-mono">day 0</text>
+            <text x="240" y="216" text-anchor="middle" class="t-mono">day 10</text>
+            <text x="420" y="216" text-anchor="middle" class="t-mono">day 20</text>
+            <text x="600" y="216" text-anchor="end" class="t-mono">day 30</text>
+            <line x1="60" y1="234" x2="82" y2="234" class="s-acc" stroke-width="2" stroke-dasharray="7 5"/>
+            <text x="88" y="238" class="t-muted">expected (virtual sensor)</text>
+            <line x1="270" y1="234" x2="292" y2="234" class="s-data" stroke-width="2.2"/>
+            <text x="298" y="238" class="t-muted">measured by SM-008</text>
+          </svg>
+        </div>
+        <figcaption>A slow drift is invisible on any single day. The shaded gap between measured and expected grows a little each day. The drift detector (CUSUM, below) adds these small gaps up and raises the alarm once their sum is clearly not random.</figcaption>
+      </figure>
+    </section>
+
+    <section id="features">
+      <p class="sec-num">STEP 4</p>
+      <h2>Measure patterns over three time windows</h2>
+      <p>Different problems live at different speeds, so every measurement is computed over three windows:</p>
+      <div class="grid3">
+        <div class="card"><p class="eyebrow">Short · 1 hour</p><p>Sudden things: spikes, dips, outages.</p></div>
+        <div class="card"><p class="eyebrow">Medium · 1 day</p><p>Daily shape: a changed routine, a shifted clock.</p></div>
+        <div class="card"><p class="eyebrow">Long · 7 days</p><p>Slow things: drift, offsets, rising connection resistance, missing energy.</p></div>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Family</th><th>Examples of measurements</th></tr></thead>
+        <tbody>
+          <tr><td>Gap to expected</td><td>Voltage gap vs virtual sensor; consumption gap vs normal profile</td></tr>
+          <tr><td>Variability</td><td>How jumpy the gap is today compared with normal</td></tr>
+          <tr><td>Change</td><td>Size of the jump between two readings; difference between the two halves of the day</td></tr>
+          <tr><td>Frozen</td><td>How many readings in a row are exactly identical</td></tr>
+          <tr><td>Trend</td><td>Slope and straightness of the gap over 7 days</td></tr>
+          <tr><td>Neighbors</td><td>Correlation with neighbors; distance from the neighbors' median</td></tr>
+          <tr><td>Physics</td><td>Does √(P²+Q²) match V×I? Does the counter match power × time?</td></tr>
+          <tr><td>Missing</td><td>Share of expected readings that never came</td></tr>
+          <tr><td>Context</td><td>Hour, weekend, holiday, Ramadan, temperature, sunlight</td></tr>
+          <tr><td>Copy and shift</td><td>Is today a copy of yesterday or last week? Is the curve shifted in time against the neighbors?</td></tr>
+        </tbody>
+      </table></div>
+      <p><span class="who who-rule">Fixed formulas</span></p>
+    </section>
+
+    <section id="detectors">
+      <p class="sec-num">STEP 5</p>
+      <h2>The detectors</h2>
+      <p>No single method catches everything, so several specialized detectors run side by side. Each one gives a score converted to a percentile, for example "more extreme than 99.8 % of normal readings". A detector raises a flag when its score passes its own alarm level. Alarm levels are tuned on test data so that false alarms stay rare.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Detector</th><th>How it works (simple)</th><th>Best at</th><th>Type</th><th>When</th></tr></thead>
+        <tbody>
+          <tr><td><strong>D-PQ</strong> fast path</td><td>Standard thresholds on the transformer meter every minute: below 90 % = sag, above 110 % = swell, below 10 % = outage. Watches last-gasp bursts.</td><td>Sags, swells, outages</td><td><span class="who who-rule">Rule</span></td><td><span class="phase">P1</span></td></tr>
+          <tr><td><strong>D-RULE</strong></td><td>About ten physics rules: outside 207–253 V; one meter jumps while no neighbor moves; frozen value; counter mismatch; numbers that don't fit together; solar production at night; copy of a past day; time shift.</td><td>Impossible or clearly broken data</td><td><span class="who who-rule">Rule</span></td><td><span class="phase">P1</span></td></tr>
+          <tr><td><strong>D-VRES</strong></td><td>Flags when the gap to the virtual sensor is large (more than 4 standard deviations), or moderately large for an hour.</td><td>Offsets, noise, spikes</td><td><span class="who who-learn">Learned level</span></td><td><span class="phase">P1</span></td></tr>
+          <tr><td><strong>D-DRIFT</strong> (CUSUM)</td><td>Keeps a running total of each day's small gap. Random gaps cancel out; a steady drift makes the total grow until it crosses the alarm level.</td><td>Slow drift</td><td><span class="who who-learn">Tuned</span></td><td><span class="phase">P1</span></td></tr>
+          <tr><td><strong>D-BAL</strong></td><td>The same running-total idea on the street's missing energy, then ranks which home's pattern the missing energy follows.</td><td>Under-reporting, scaling errors, rising losses</td><td><span class="who who-learn">Tuned</span></td><td><span class="phase">P2</span></td></tr>
+          <tr><td><strong>D-PV</strong></td><td>Solar output below 30 % of what today's sunlight should give, for 30 minutes or more.</td><td>Broken inverter</td><td><span class="who who-learn">Learned</span></td><td><span class="phase">P2</span></td></tr>
+          <tr><td><strong>D-IF</strong> Isolation Forest</td><td>A machine-learning model trained on normal data. It isolates readings whose <em>combination</em> of measurements is rare. One model is shared by all meters, because measurements are normalized per meter.</td><td>Unusual combinations</td><td><span class="who who-learn">Trained ML</span></td><td><span class="phase">P1</span></td></tr>
+          <tr><td>One-Class SVM, Autoencoder</td><td>Alternative unusual-pattern models, tested to see whether they beat Isolation Forest.</td><td>Comparison</td><td><span class="who who-learn">Trained ML</span></td><td><span class="phase">P2</span></td></tr>
+          <tr><td><strong>D-SIG</strong></td><td>Compares an incident with patterns shared by other neighborhoods (Goal 4).</td><td>Known patterns from elsewhere</td><td><span class="who who-learn">Shared</span></td><td><span class="phase">P2</span></td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Why both Isolation Forest and CUSUM? Isolation Forest is good at strange <em>combinations</em> but bad at slow drift, which looks normal from one day to the next. CUSUM is the opposite.</p>
+    </section>
+
+    <section id="incidents">
+      <p class="sec-num">STEP 6</p>
+      <h2>Group flags into incidents</h2>
+      <p>One physical event should produce <strong>one</strong> incident, not 50 alerts.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Rule</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">IB-1</td><td>If the transformer meter flags, or 30 % or more of a phase's meters flag at the same time, open <strong>one street-level incident</strong> and attach the individual flags to it.</td></tr>
+          <tr><td class="mono">IB-2</td><td>Flags on the same meter, at most 30 minutes apart, belong to the same incident.</td></tr>
+          <tr><td class="mono">IB-3</td><td>Slow problems (drift, missing energy, connection resistance) stay open until a repair or an operator closes them.</td></tr>
+          <tr><td class="mono">IB-4</td><td>A meter incident that overlaps a street incident is linked to it. This link is itself a clue: the problem is widespread.</td></tr>
+          <tr><td class="mono">IB-5</td><td>Sudden incidents close after 2 quiet hours and reopen if flags come back within 24 hours.</td></tr>
+          <tr><td class="mono">IB-6</td><td>Late data or a new link triggers a re-check of the incident.</td></tr>
+        </tbody>
+      </table></div>
+      <p><span class="who who-rule">Fixed rules</span></p>
+    </section>
+
+    <section id="evidence">
+      <p class="sec-num">STEP 7</p>
+      <h2>The evidence card</h2>
+      <p>Every incident gets the same card of about 20 clues. All clues are ratios or scores with no units, never raw consumption values. This makes the card easy to explain (Goal 2) and safe to share with other neighborhoods (Goal 4).</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Group</th><th>Clue</th><th>Question it answers</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="2"><strong>Spatial</strong></td><td class="mono">e_spatial</td><td>What share of the phase's meters show the same thing?</td></tr>
+          <tr><td class="mono">e_head</td><td>Does the transformer meter confirm it?</td></tr>
+          <tr><td rowspan="8"><strong>Physics</strong></td><td class="mono">e_vres</td><td>How far is the reading from the virtual sensor?</td></tr>
+          <tr><td class="mono">e_phys</td><td>Do the meter's own numbers break physics?</td></tr>
+          <tr><td class="mono">e_bal</td><td>Is energy missing from the street?</td></tr>
+          <tr><td class="mono">e_bal_link</td><td>Does the missing energy follow one home's usual pattern?</td></tr>
+          <tr><td class="mono">e_loss_fit</td><td>Does it grow like cable losses (with load squared)?</td></tr>
+          <tr><td class="mono">e_vi_incons</td><td>Does the voltage dip as if the home used more than it reports?</td></tr>
+          <tr><td class="mono">e_z</td><td>Has the connection resistance grown?</td></tr>
+          <tr><td class="mono">e_pv</td><td>Is solar production far below what the sunlight allows?</td></tr>
+          <tr><td rowspan="6"><strong>Time shape</strong></td><td class="mono">e_onset</td><td>Sudden step (close to 1) or slow ramp (close to 0)?</td></tr>
+          <tr><td class="mono">e_trend</td><td>A straight-line drift?</td></tr>
+          <tr><td class="mono">e_flat</td><td>A frozen value?</td></tr>
+          <tr><td class="mono">e_noise</td><td>More jumpy than usual?</td></tr>
+          <tr><td class="mono">e_lag</td><td>Shifted in time?</td></tr>
+          <tr><td class="mono">e_replay</td><td>A copy of a past day?</td></tr>
+          <tr><td rowspan="2"><strong>Context</strong></td><td class="mono">e_ctx</td><td>Does the weather explain it?</td></tr>
+          <tr><td class="mono">e_meta</td><td>Did it start right after a recorded repair or replacement?</td></tr>
+          <tr><td rowspan="3"><strong>Data</strong></td><td class="mono">e_miss</td><td>How much data is missing?</td></tr>
+          <tr><td class="mono">e_gasp</td><td>Did the silent meters send a last gasp?</td></tr>
+          <tr><td class="mono">e_head_alive</td><td>Does the transformer still have voltage?</td></tr>
+          <tr><td><strong>Size</strong></td><td class="mono">e_mag, e_dur</td><td>How big, and how long?</td></tr>
+          <tr><td><strong>Network</strong></td><td class="mono">e_sig</td><td>Does it match a pattern shared by other neighborhoods? <span class="phase">P2</span></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="attribution">
+      <p class="sec-num">STEP 8</p>
+      <h2>Decide what it is</h2>
+      <p>In Phase 1 the decision is a <strong>readable rule table</strong>: the rules are tried in order and the first one that matches wins. The thresholds shown are starting values, tuned on test data. Below is the logic, simplified into four questions.</p>
+      <div class="qtree">
+        <div class="q"><span class="ask">Q1 · Is it widespread, or confirmed by the transformer meter?</span>
+          <div class="ans"><span><b>YES</b>and the weather or physics explains it → <span class="cls cls-grid">GRID EVENT</span></span><span><b>YES</b>but only one source behaves oddly → <span class="cls cls-amb">AMBIGUOUS</span></span><span><b>NO</b>→ Q2</span></div></div>
+        <div class="q"><span class="ask">Q2 · Is it local but physically consistent? (voltage dips follow the home's own current; solar loss matches the household meter)</span>
+          <div class="ans"><span><b>YES</b>→ <span class="cls cls-equip">EQUIPMENT FAULT</span></span><span><b>NO</b>→ Q3</span></div></div>
+        <div class="q"><span class="ask">Q3 · Does it break physics or depart from the virtual sensor?</span>
+          <div class="ans"><span><b>YES</b>→ <span class="cls cls-data">DATA PROBLEM</span>; its type (drift, offset, frozen, under-reporting…) comes from the time-shape clues</span><span><b>NO</b>→ Q4</span></div></div>
+        <div class="q"><span class="ask">Q4 · Nothing matched?</span>
+          <div class="ans"><span>→ <span class="cls cls-amb">UNCLASSIFIED</span> → treated as novel and sent to a human</span></div></div>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Rule</th><th>If… (simplified)</th><th>Then</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">AT-01/02</td><td>Transformer dead and most meters silent, or silent meters sent last gasps</td><td><span class="cls cls-grid">OUTAGE</span></td></tr>
+          <tr><td class="mono">AT-03</td><td>Many silent meters, no last gasp, transformer shows the load continued</td><td><span class="cls cls-data">COMMS LOSS</span></td></tr>
+          <tr><td class="mono">AT-04</td><td>Data is a near-perfect copy of a past day</td><td><span class="cls cls-data">REPLAY</span></td></tr>
+          <tr><td class="mono">AT-05/06/07</td><td>Widespread + transformer confirms: below 90 % and sudden = sag; above 110 % with sun and reverse flow = solar overvoltage; high load explained by heat = overload</td><td><span class="cls cls-grid">GRID EVENT</span></td></tr>
+          <tr><td class="mono">AT-08</td><td>Connection resistance ×2 or more, dips follow own current, neighbors fine</td><td><span class="cls cls-equip">LOOSE CONNECTION</span></td></tr>
+          <tr><td class="mono">AT-09</td><td>Solar below 30 % of expected in strong sun, household meter consistent</td><td><span class="cls cls-equip">INVERTER FAULT</span></td></tr>
+          <tr><td class="mono">AT-10</td><td>Missing energy grows like load squared, not linked to any one home</td><td><span class="cls cls-equip">RISING LOSSES</span></td></tr>
+          <tr><td class="mono">AT-11</td><td>Missing energy follows one home's pattern + voltage/current mismatch or unexplained drop</td><td><span class="cls cls-data">SUSPECTED UNDER-REPORTING</span></td></tr>
+          <tr><td class="mono">AT-12…18</td><td>Frozen · time-shifted · numbers don't fit · straight-line drift · sudden step after replacement · noisy · single spike</td><td><span class="cls cls-data">DATA PROBLEM</span> (each type)</td></tr>
+          <tr><td class="mono">AT-99</td><td>Nothing matched</td><td><span class="cls cls-amb">UNCLASSIFIED</span></td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout">
+        <h3>Safety guards (cannot be switched off)</h3>
+        <p><strong>SG-1:</strong> if the verdict is "data problem" but 30 % or more of neighbors, or the transformer, show the same thing, it becomes <span class="cls cls-amb">AMBIGUOUS</span>. A corroborated signal is never dismissed as bad data.</p>
+        <p><strong>SG-2:</strong> the same applies if two or more meters are outside the 207–253 V band.</p>
+        <p><strong>SG-3:</strong> suspected under-reporting and suspected attacks are always marked "needs a human".</p>
+      </div>
+      <p><strong>Phase 2</strong> replaces the hand-written table with an <strong>Explainable Boosting Machine (EBM)</strong>. It learns the thresholds from the simulated data, but stays fully readable: you can see exactly how much each clue pushed the decision. The safety guards stay on top of it.</p>
+      <p><span class="who who-rule">P1 rule table</span> <span class="who who-learn">P2 trained EBM</span> <span class="who who-ai">AI decision</span></p>
+    </section>
+
+    <section id="coverage">
+      <h2>Coverage: which detector catches which problem</h2>
+      <p class="small muted">● main detector · ○ helps</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Problem</th><th class="center">PQ</th><th class="center">RULE</th><th class="center">VRES</th><th class="center">DRIFT</th><th class="center">BAL</th><th class="center">PV</th><th class="center">IF</th></tr></thead>
+        <tbody>
+          <tr><td><span class="cls cls-grid">A1</span> Voltage sag</td><td class="center">●</td><td class="center">○</td><td></td><td></td><td></td><td></td><td class="center">○</td></tr>
+          <tr><td><span class="cls cls-grid">A2</span> Solar overvoltage</td><td class="center">●</td><td class="center">●</td><td></td><td></td><td></td><td></td><td class="center">○</td></tr>
+          <tr><td><span class="cls cls-grid">A3</span> Outage</td><td class="center">●</td><td class="center">●</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td><span class="cls cls-grid">A4</span> Heat-wave overload</td><td class="center">○</td><td class="center">○</td><td></td><td></td><td></td><td></td><td class="center">●</td></tr>
+          <tr><td><span class="cls cls-equip">B1</span> Inverter failure</td><td></td><td></td><td></td><td></td><td></td><td class="center">●</td><td class="center">○</td></tr>
+          <tr><td><span class="cls cls-equip">B2</span> Loose connection</td><td></td><td></td><td class="center">○</td><td class="center">●</td><td></td><td></td><td class="center">○</td></tr>
+          <tr><td><span class="cls cls-equip">B3</span> Rising losses</td><td></td><td></td><td></td><td></td><td class="center">●</td><td></td><td></td></tr>
+          <tr><td><span class="cls cls-data">C1</span> Drift</td><td></td><td></td><td class="center">○</td><td class="center">●</td><td></td><td></td><td></td></tr>
+          <tr><td><span class="cls cls-data">C2</span> Offset</td><td></td><td></td><td class="center">●</td><td class="center">○</td><td></td><td></td><td class="center">○</td></tr>
+          <tr><td><span class="cls cls-data">C3</span> Wrong scale</td><td></td><td class="center">●</td><td class="center">○</td><td></td><td class="center">○</td><td></td><td class="center">○</td></tr>
+          <tr><td><span class="cls cls-data">C4</span> Frozen</td><td></td><td class="center">●</td><td></td><td></td><td></td><td></td><td class="center">○</td></tr>
+          <tr><td><span class="cls cls-data">C5</span> Noisy</td><td></td><td></td><td class="center">●</td><td></td><td></td><td></td><td class="center">○</td></tr>
+          <tr><td><span class="cls cls-data">C6</span> Spikes</td><td></td><td class="center">●</td><td class="center">●</td><td></td><td></td><td></td><td class="center">●</td></tr>
+          <tr><td><span class="cls cls-data">C7</span> Missing data</td><td></td><td class="center">●</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td><span class="cls cls-data">C8</span> Wrong clock</td><td></td><td class="center">●</td><td class="center">○</td><td></td><td></td><td></td><td></td></tr>
+          <tr><td><span class="cls cls-data">C9</span> Under-reporting</td><td></td><td></td><td class="center">○</td><td></td><td class="center">●</td><td></td><td class="center">○</td></tr>
+          <tr><td><span class="cls cls-data">C10</span> Fake / replayed data</td><td></td><td class="center">●</td><td class="center">●</td><td></td><td></td><td></td><td class="center">○</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="example">
+      <h2>Worked example: same reading, two truths</h2>
+      <p>15 July, 14:00. Meter <strong>SM-017 reads 214 V</strong> (0.93 pu).</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Clue</th><th>Case 1 · heat wave</th><th>Case 2 · miscalibrated meter</th></tr></thead>
+        <tbody>
+          <tr><td>Transformer meter</td><td>Dropped to 0.94 pu</td><td>Normal, 1.00 pu</td></tr>
+          <tr><td>Neighbors on the phase</td><td>41 of 44 also dropped</td><td>Normal</td></tr>
+          <tr><td>Virtual sensor expects</td><td>0.932 pu → gap −0.3 σ (tiny)</td><td>0.985 pu → gap <strong>−6.1 σ</strong></td></tr>
+          <tr><td>Spread / transformer confirms</td><td>0.93 / yes</td><td>0.02 / no</td></tr>
+          <tr><td>Weather explains it (44 °C)</td><td>Yes (0.8)</td><td>No (0.0)</td></tr>
+          <tr><td>Shape / after a replacement?</td><td>Gradual / no</td><td>Sudden / <strong>yes, 2 days ago</strong></td></tr>
+          <tr><td><strong>Verdict</strong></td><td><span class="cls cls-grid">GRID EVENT · overload</span></td><td><span class="cls cls-data">DATA PROBLEM · offset</span></td></tr>
+          <tr><td><strong>Then (Goal 3)</strong></td><td><span class="tier tier-2">T2</span> alert the operator, never hide</td><td><span class="tier tier-1">T1</span> quarantine, estimate, ticket</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="trained">
+      <h2>What is trained in Goal 1</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Item</th><th>Trained on</th><th>How often</th></tr></thead>
+        <tbody>
+          <tr><td>Consumption profiles, virtual sensors, loss and solar models</td><td>Training weeks of the simulated year, incident periods removed</td><td>Monthly</td></tr>
+          <tr><td>Isolation Forest</td><td>Same data (mostly normal)</td><td>Monthly</td></tr>
+          <tr><td>Detector alarm levels, CUSUM settings</td><td>Validation weeks, chosen so false alarms stay within budget</td><td>When re-tuned</td></tr>
+          <tr><td>EBM classifier <span class="phase">P2</span></td><td>Incidents from the simulation with the answer key, plus operator-confirmed labels later</td><td>Monthly, after passing tests and human approval</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="goal4">
+      <h2>How Goal 1 connects to Goal 4</h2>
+      <div class="grid2">
+        <div class="card">
+          <p class="eyebrow">Goal 1 gives to the network</p>
+          <ul>
+            <li>Evidence cards of incidents that a human confirmed (ratios only, no raw data, no IDs)</li>
+            <li>Statistics per <strong>meter model</strong>: typical drift speed, offsets found after installation, noise</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Goal 1 receives from the network</p>
+          <ul>
+            <li><strong>Shared patterns</strong> → new detector D-SIG, plus clue <span class="mono">e_sig</span></li>
+            <li><strong>Drift speeds per meter model</strong> → CUSUM tuned to catch a known-weak model faster</li>
+            <li><strong>Starting alarm levels</strong> for a brand-new neighborhood with no history</li>
+          </ul>
+          <p class="small muted">Shared patterns are settings for detectors we already have, never code. Everything is tested silently on local data first.</p>
+        </div>
+      </div>
+      <footer class="foot"><a href="index.html">← Overview</a> · Next: <a href="goal2-confidence.html">Goal 2 · Confidence &amp; explanations →</a></footer>
+    </section>
+  </main>
+</div>
+</body>
+</html>

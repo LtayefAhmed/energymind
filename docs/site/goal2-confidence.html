@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Confidence &amp; Explanations</title>
+<meta name="description" content="Goal 2 of EnergyMind: the three numbers, how confidence is computed and checked, reason codes, plain-language explanations and the tamper-evident logbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/></svg>EnergyMind</a>
+    <nav class="nav" aria-label="Pages">
+      <a href="index.html">Overview</a>
+      <a href="goal1-detection.html">1 · Detection</a>
+      <a href="goal2-confidence.html" aria-current="page">2 · Confidence</a>
+      <a href="goal3-governance.html">3 · Decisions</a>
+      <a href="goal4-noosphere.html">4 · Sharing</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page">
+  <aside class="toc" aria-label="On this page">
+    <p class="toc-title">Goal 2</p>
+    <ol>
+      <li><a href="#job">The job</a></li>
+      <li><a href="#three">Three numbers</a></li>
+      <li><a href="#howsure">How "how sure" works</a></li>
+      <li><a href="#bands">Bands and caveats</a></li>
+      <li><a href="#severity">Severity</a></li>
+      <li><a href="#codes">Reason codes</a></li>
+      <li><a href="#anatomy">Anatomy of an explanation</a></li>
+      <li><a href="#texts">Example texts</a></li>
+      <li><a href="#xai">SHAP, LIME, EBM</a></li>
+      <li><a href="#log">The logbook</a></li>
+      <li><a href="#quality">Measuring quality</a></li>
+      <li><a href="#goal4">Link to Goal 4</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section class="hero" id="job">
+      <p class="eyebrow">Goal 2 · Confidence scores &amp; explainability</p>
+      <h1>Say how sure, say why, and write it all down</h1>
+      <p class="lead">Goal 2 turns Goal 1's first verdict into something a person can <strong>understand and check</strong>: a confidence score that has been tested, a short list of reasons backed by measured values, a plain-language text, and a tamper-evident logbook entry.</p>
+      <div class="grid2">
+        <div class="card"><p class="eyebrow">Input</p><p>An incident from Goal 1: its flags, its evidence card and its first verdict.</p></div>
+        <div class="card"><p class="eyebrow">Output, sent to Goal 3</p><p>A final <strong>verdict</strong> (type, confidence, band, severity) and an <strong>explanation</strong>, both written to the logbook <em>before</em> any action can happen.</p></div>
+      </div>
+      <p class="note">What the challenge asks for: every flagged event gets a verdict a human can understand and verify, a confidence score, a plain-language explanation, and an auditable log of what was detected, concluded and why. Interpretable methods (SHAP, LIME, rule-backed models, interpretable ensembles) are encouraged; black-box scoring is not.</p>
+    </section>
+
+    <section id="three">
+      <h2>Three different numbers, never mixed up</h2>
+      <div class="grid3">
+        <div class="card"><p class="eyebrow">Anomaly score</p><h3>How unusual?</h3><p>A percentile: "more extreme than 99.7 % of normal readings". It comes from the detectors.</p></div>
+        <div class="card"><p class="eyebrow">Type probabilities</p><h3>What kind?</h3><p>For example grid 3 %, equipment 3 %, data 94 %. The three always add up to 100 %.</p></div>
+        <div class="card"><p class="eyebrow">Confidence</p><h3>How much to trust it?</h3><p>A number, a band (HIGH / MEDIUM / LOW), and the reason it is not higher.</p></div>
+      </div>
+      <p><strong>Why keep them apart:</strong> a huge spike with an unclear cause is <em>very unusual</em> but <em>low confidence</em>. A tiny 0.5 % offset that started the day after a meter was replaced is <em>barely unusual</em> but <em>high confidence</em>. One merged number would hide exactly what the operator needs to know.</p>
+    </section>
+
+    <section id="howsure">
+      <h2>How "how sure" is computed</h2>
+      <h3>Phase 1 · Track record of each rule</h3>
+      <p>Every rule in Goal 1's decision table is tested on validation data, where we know the right answer. For each rule we count how often it was right:</p>
+      <code class="formula">confidence = (times right + 1) ÷ (times used + 3)</code>
+      <p>The "+1" and "+3" stop a rule that was used only twice from claiming 100 %. The operator then reads, for example, <em>"When this rule fires, it was right 94 % of the time in 212 tested cases."</em> Anyone can check that figure, and a weak rule is visible immediately.</p>
+      <p><span class="who who-learn">Learned by counting</span> <span class="phase">P1</span></p>
+
+      <h3>Phase 2 · Calibration and "answers we cannot rule out"</h3>
+      <ul>
+        <li><strong>Calibration:</strong> when a model says "90 %", it must actually be right about 9 times out of 10. We check this on separate data and correct the model's raw scores if needed (isotonic regression, a simple monotone correction curve).</li>
+        <li><strong>Prediction sets (conformal prediction):</strong> instead of a single answer, the system also returns the <strong>list of answers it cannot rule out</strong>, with a statistical guarantee that the true answer is in the list 95 % of the time.
+          <ul>
+            <li>One answer in the list → solid verdict.</li>
+            <li>Two answers (for example "grid event or data problem") → <span class="cls cls-amb">AMBIGUOUS</span> → a human decides.</li>
+            <li>Empty list → nothing fits → <span class="cls cls-amb">NOVEL</span>.</li>
+          </ul>
+          The guarantee is computed separately for each type, so rare types like grid events are not short-changed.</li>
+      </ul>
+      <p><span class="who who-learn">Fitted on separate data</span> <span class="phase">P2</span></p>
+    </section>
+
+    <section id="bands">
+      <h2>Bands and caveats</h2>
+      <h3>Evidence check: 5 sources</h3>
+      <p>Before trusting a verdict, we count how many independent sources of evidence were actually available. Each counts for 0.2:</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Source</th><th>Available when…</th></tr></thead>
+        <tbody>
+          <tr><td>Complete data</td><td>At least 90 % of the expected readings arrived</td></tr>
+          <tr><td>Neighbors</td><td>At least 3 neighbor meters on the same phase have valid data</td></tr>
+          <tr><td>Transformer reference</td><td>The transformer meter's data is available</td></tr>
+          <tr><td>Context</td><td>Weather data is available</td></tr>
+          <tr><td>History</td><td>At least 14 days of history to compute expected values</td></tr>
+        </tbody>
+      </table></div>
+      <p>It is shown to the operator literally: "4 of 5 evidence sources available: transformer meter missing".</p>
+      <h3>Novel or not</h3>
+      <p>We measure how far the incident's evidence card is from the 5 most similar confirmed past cases. If it is farther than 99 % of normal incidents, if no rule matched, or if the list of possible answers is empty, it is marked <span class="cls cls-amb">NOVEL</span>.</p>
+      <h3>The band the operator sees</h3>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Band</th><th>All of these must be true</th><th>Wording used</th></tr></thead>
+        <tbody>
+          <tr><td><strong>HIGH</strong></td><td>Confidence ≥ 0.90 · only one possible answer · evidence ≥ 0.8 · not novel</td><td>"very likely"</td></tr>
+          <tr><td><strong>MEDIUM</strong></td><td>Confidence ≥ 0.70 · evidence ≥ 0.6 · not novel</td><td>"likely"</td></tr>
+          <tr><td><strong>LOW</strong></td><td>Everything else</td><td>"possible; needs confirmation"</td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout"><p><strong>Rule:</strong> missing evidence or novelty can only <em>lower</em> the band, never raise it. A strong model score cannot cover up weak evidence.</p></div>
+    </section>
+
+    <section id="severity">
+      <h2>Severity: how serious, if true</h2>
+      <p>Severity is separate from confidence. Goal 3 uses it to judge impact.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Type</th><th>S1 · low</th><th>S2 · medium</th><th>S3 · high</th></tr></thead>
+        <tbody>
+          <tr><td><span class="cls cls-grid">GRID</span></td><td>Inside 207–253 V, fewer than 5 homes</td><td>Outside the band or 5+ homes, under 1 h</td><td>Outage; or above 1.10 / below 0.85 pu for 10+ homes; or transformer above 120 % load</td></tr>
+          <tr><td><span class="cls cls-equip">EQUIPMENT</span></td><td>Solar underperforming</td><td>Inverter down more than a day; losses rising</td><td><strong>Safety risk</strong>: connection resistance ×3 or more (overheating)</td></tr>
+          <tr><td><span class="cls cls-data">DATA</span></td><td>Sensor not used by billing or control; gap below 1 %</td><td>Used by billing or forecasting, or gap 1–5 %</td><td>Used by control; gap above 5 %; tampering or attack</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="codes">
+      <h2>Reason codes: the building blocks of every explanation</h2>
+      <p>A reason code is a short, fixed statement with blanks that get filled with measured values. Every explanation is assembled from these codes, so <strong>no sentence is invented</strong>. Below is a selection; the full catalogue has 28 codes.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Code</th><th>Template</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">RC-GE-01</td><td>"{n} of {total} meters on phase {ph} deviate at the same time."</td></tr>
+          <tr><td class="mono">RC-GE-02</td><td>"The transformer meter shows the same deviation ({value} pu)."</td></tr>
+          <tr><td class="mono">RC-GE-03</td><td>"{n} meters sent a power-loss message before going silent."</td></tr>
+          <tr><td class="mono">RC-GE-04</td><td>"Load is {pct}% above normal, consistent with {temp} °C."</td></tr>
+          <tr><td class="mono">RC-GE-05</td><td>"Power flows back to the transformer ({kw} kW) with sunlight at {ghi} W/m²."</td></tr>
+          <tr><td class="mono">RC-EQ-01</td><td>"Connection resistance of {meter} is ×{ratio} its normal; its dips follow its own load."</td></tr>
+          <tr><td class="mono">RC-EQ-02</td><td>"Solar output is {pct}% of expected in strong sun; the household meter shows the matching increase."</td></tr>
+          <tr><td class="mono">RC-DQ-01</td><td>"{meter} reads {value}; physics and neighbors predict {expected} ({z} σ away)."</td></tr>
+          <tr><td class="mono">RC-DQ-02</td><td>"{meter} has drifted {pct}% from its expected value over {days} days, in a straight line."</td></tr>
+          <tr><td class="mono">RC-DQ-03</td><td>"{meter} repeated {value} for {n} readings in a row while neighbors varied."</td></tr>
+          <tr><td class="mono">RC-DQ-05</td><td>"The street is missing {pct}% of its energy; the gap follows the usual pattern of {meter}."</td></tr>
+          <tr><td class="mono">RC-DQ-07</td><td>"Data for {period} repeats {lag} day(s) earlier almost exactly."</td></tr>
+          <tr><td class="mono">RC-MD-01</td><td>"The change started {delay} after a recorded {intervention} on {date}."</td></tr>
+          <tr><td class="mono">RC-INS-01</td><td>"Only {n} of 5 evidence sources available: {missing}."</td></tr>
+          <tr><td class="mono">RC-NOV-01</td><td>"This pattern does not resemble any confirmed past case."</td></tr>
+          <tr><td class="mono">RC-NET-01</td><td>"Matches network pattern {id}, confirmed at {k} other sites." <span class="phase">P2</span></td></tr>
+        </tbody>
+      </table></div>
+      <p><span class="who who-rule">Fixed templates</span> The catalogue is versioned and identical in every neighborhood, so patterns can be compared across the network.</p>
+    </section>
+
+    <section id="anatomy">
+      <h2>Anatomy of an explanation</h2>
+      <p>Each explanation has nine parts, from the quick read to the full audit. The <a href="index.html#app">incident card on the overview page</a> shows them assembled.</p>
+      <ol class="flow">
+        <li><div class="box"><h3>Headline</h3><p>One line: type, meter, band. "Very likely a measurement problem: voltage offset on SM-017."</p></div></li>
+        <li><div class="box"><h3>Reasons</h3><p>The 2–4 most decisive reason codes, filled with measured values.</p></div></li>
+        <li><div class="box"><h3>Contributions by group</h3><p>How much each family of clues (spatial, physics, time shape, context, data, network) pushed the decision. Grouped because single clues overlap and their individual shares can mislead.</p></div></li>
+        <li><div class="box"><h3>Ruled out</h3><p>Why the main alternative was rejected. "Not a real voltage problem: transformer normal; 1 of 44 neighbors affected." <strong>This part answers the challenge's key question directly.</strong></p></div></li>
+        <li><div class="box"><h3>What would change the verdict</h3><p>The smallest change that would flip it. "Would be a grid event if 30 % or more of neighbors showed the same drop."</p></div></li>
+        <li><div class="box"><h3>Similar past cases</h3><p>The 3 closest confirmed incidents and how each was resolved.</p></div></li>
+        <li><div class="box"><h3>Charts</h3><p>Measured vs expected, the neighbors' band, and the start marker.</p></div></li>
+        <li><div class="box"><h3>Plain-language text</h3><p>Five short parts: verdict, why, ruled out, confidence, next step.</p></div></li>
+        <li><div class="box"><h3>Provenance</h3><p>Which model, rule, policy and catalogue versions were used, and a fingerprint (hash) of the input data. The verdict can be recomputed exactly.</p></div></li>
+      </ol>
+    </section>
+
+    <section id="texts">
+      <h2>Example texts</h2>
+      <div class="grid2">
+        <div class="card">
+          <p class="eyebrow"><span class="cls cls-data">DATA PROBLEM</span></p>
+          <p><strong>Very likely a measurement problem: voltage offset on meter SM-017</strong> (confidence 0.94, HIGH).</p>
+          <p><strong>Why:</strong> SM-017 reads 214 V while physics and its neighbors predict 227 V. The change started 2 days after the recorded meter replacement on 13 July, as a sudden jump, and has stayed constant since.</p>
+          <p><strong>Ruled out (real voltage problem):</strong> the transformer meter is normal and only 1 of 44 neighbors deviates.</p>
+          <p><strong>Next step:</strong> voltage quarantined (reversible) and replaced by an estimate; recalibration ticket drafted for review.</p>
+        </div>
+        <div class="card">
+          <p class="eyebrow"><span class="cls cls-grid">GRID EVENT</span></p>
+          <p><strong>Likely a real grid event: heat-driven overload on phase B</strong> (confidence 0.86, MEDIUM).</p>
+          <p><strong>Why:</strong> 41 of 44 meters on phase B are 6–8 % below normal at the same time. The transformer shows the same drop. Load is 38 % above normal, consistent with 44 °C.</p>
+          <p><strong>Ruled out (measurement problem):</strong> the drop is consistent across independent meters and the transformer.</p>
+          <p><strong>Caveat:</strong> MEDIUM because transformer load is estimated.</p>
+          <p><strong>Next step:</strong> operator decision required. Readings stay trusted and are not hidden.</p>
+        </div>
+      </div>
+      <p class="note">Wording rules: HIGH → "very likely", MEDIUM → "likely", LOW → "possible". Suspected tampering is always written "consistent with under-reporting; requires investigation". The words "theft" and "fraud" are never generated. No chatbot writes these texts.</p>
+    </section>
+
+    <section id="xai">
+      <h2>SHAP, LIME and EBM in simple words</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Method</th><th>What it is</th><th>Our use</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Reason codes</strong></td><td>Fixed rules with measured values</td><td><strong>Main explanation</strong>, always shown</td></tr>
+          <tr><td><strong>EBM</strong> (Explainable Boosting Machine)</td><td>A model built as a sum of simple curves, one per clue, so you can read exactly how much each clue added</td><td>Explains the Phase 2 classifier, exactly</td></tr>
+          <tr><td><strong>SHAP</strong> (TreeSHAP)</td><td>A method that splits a model's score fairly between the inputs that produced it. For tree models it is exact and fast.</td><td>Explains Isolation Forest flags</td></tr>
+          <tr><td><strong>LIME</strong></td><td>Builds a small local approximation of the model around one case</td><td><strong>Comparison only</strong>. It can give different answers each run, which breaks the rule "same input → same explanation" that the logbook needs.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="log">
+      <h2>The logbook (audit trail)</h2>
+      <p>Every step writes an entry. Together the entries answer the challenge's three questions: <strong>what was detected, what was concluded, and why</strong>.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Entry</th><th>Written when</th><th>Answers</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">INCIDENT_OPENED</td><td>Goal 1 opens an incident</td><td><strong>Detected:</strong> meters, time window, flags, evidence card, data fingerprint</td></tr>
+          <tr><td class="mono">VERDICT_ISSUED / REVISED</td><td>A verdict is issued or changed</td><td><strong>Concluded:</strong> type, probabilities, confidence, band, severity</td></tr>
+          <tr><td class="mono">EXPLANATION_ISSUED</td><td>With the verdict</td><td><strong>Why:</strong> reason codes, contributions, ruled out, text</td></tr>
+          <tr><td class="mono">DECISION_MADE</td><td>Goal 3 routes the incident</td><td>Tier, policy rule, planned actions</td></tr>
+          <tr><td class="mono">ACTION_EXECUTED / REVERTED</td><td>An automatic data fix is applied or undone</td><td>What changed, before and after</td></tr>
+          <tr><td class="mono">OPERATOR_DECISION</td><td>A person decides</td><td>Decision, final type, reason, time taken</td></tr>
+          <tr><td class="mono">POLICY / MODEL / CATALOGUE changes</td><td>Governance changes</td><td>Version, who approved</td></tr>
+          <tr><td class="mono">KNOWLEDGE_PUBLISHED / ADOPTED</td><td>Goal 4 events</td><td>What was shared or adopted, who approved</td></tr>
+        </tbody>
+      </table></div>
+      <figure>
+        <div class="fig">
+          <svg class="sv" viewBox="0 0 680 150" role="img" aria-label="Four logbook entries. Each entry stores the hash of the previous one, forming a chain.">
+            <rect x="20" y="20" width="145" height="96" rx="8" class="b-entry"/>
+            <text x="32" y="42" class="t-mono t-muted">#18440</text>
+            <text x="32" y="62" class="t-mono">INCIDENT_OPENED</text>
+            <text x="32" y="84" class="t-mono t-muted">prev 9d1f…</text>
+            <text x="32" y="102" class="t-mono t-acc">hash 41ab…</text>
+            <rect x="185" y="20" width="145" height="96" rx="8" class="b-entry"/>
+            <text x="197" y="42" class="t-mono t-muted">#18441</text>
+            <text x="197" y="62" class="t-mono">VERDICT_ISSUED</text>
+            <text x="197" y="84" class="t-mono t-acc">prev 41ab…</text>
+            <text x="197" y="102" class="t-mono t-acc">hash c07e…</text>
+            <rect x="350" y="20" width="145" height="96" rx="8" class="b-entry"/>
+            <text x="362" y="42" class="t-mono t-muted">#18442</text>
+            <text x="362" y="62" class="t-mono">DECISION_MADE</text>
+            <text x="362" y="84" class="t-mono t-acc">prev c07e…</text>
+            <text x="362" y="102" class="t-mono t-acc">hash 77d2…</text>
+            <rect x="515" y="20" width="145" height="96" rx="8" class="b-entry"/>
+            <text x="527" y="42" class="t-mono t-muted">#18443</text>
+            <text x="527" y="62" class="t-mono">OPERATOR_DECISION</text>
+            <text x="527" y="84" class="t-mono t-acc">prev 77d2…</text>
+            <text x="527" y="102" class="t-mono t-muted">hash e5a0…</text>
+            <line x1="165" y1="68" x2="179" y2="68" class="s-ink" stroke-width="1.5"/><polygon points="179,63 185,68 179,73" class="f-ink"/>
+            <line x1="330" y1="68" x2="344" y2="68" class="s-ink" stroke-width="1.5"/><polygon points="344,63 350,68 344,73" class="f-ink"/>
+            <line x1="495" y1="68" x2="509" y2="68" class="s-ink" stroke-width="1.5"/><polygon points="509,63 515,68 509,73" class="f-ink"/>
+            <text x="340" y="140" text-anchor="middle" class="t-muted">Each entry stores the fingerprint (hash) of the one before it</text>
+          </svg>
+        </div>
+        <figcaption>If someone secretly edits entry #18441, its fingerprint changes, and entry #18442 no longer points to it. The break is visible. Once a day, the latest fingerprint is also sent outside the neighborhood (to the Goal 4 broker), so even rewriting the whole chain would be detected.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Check tool:</strong> <span class="mono">energymind audit verify</span> recomputes the chain and points to the first broken link.</li>
+        <li><strong>Replay:</strong> any verdict can be recomputed from its data fingerprint and versions, and must give the same answer.</li>
+        <li><strong>No log, no action:</strong> if the logbook cannot be written, Goal 3 stops all automatic actions.</li>
+        <li><strong>Privacy:</strong> the logbook contains meter IDs, so it stays inside the neighborhood. Only the daily fingerprint leaves.</li>
+      </ul>
+      <p><span class="who who-rule">Fixed rule</span> Storage: a file in <span class="phase">P1</span>, a database where entries can only be added, never changed, in <span class="phase">P2</span>.</p>
+    </section>
+
+    <section id="quality">
+      <h2>Measuring explanation quality</h2>
+      <p>"Explanation quality" is one of the challenge's official evaluation criteria, so we measure it:</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Test</th><th>How</th><th>Target</th></tr></thead>
+        <tbody>
+          <tr><td>Points at the right cause</td><td>Since we injected the problems, we know which meter and which kind of clue are guilty. Are they in the top 3 of the explanation?</td><td>≥ 80 %</td></tr>
+          <tr><td>Reasons match the verdict</td><td>Every reason code shown must support the type announced</td><td>100 %</td></tr>
+          <tr><td>Stable</td><td>Same input → same explanation; tiny input changes → nearly the same ranking</td><td>≥ 0.9 rank correlation</td></tr>
+          <tr><td>Faithful</td><td>Neutralize the top clue group: the verdict should change or confidence drop a lot</td><td>≥ 80 % of cases</td></tr>
+          <tr><td>Human test <span class="phase">P2</span></td><td>5–10 people decide on 20 incident cards. 4 of them carry <strong>deliberately wrong</strong> AI verdicts. Do people catch them?</td><td>≥ 75 % caught</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="goal4">
+      <h2>How Goal 2 connects to Goal 4</h2>
+      <div class="grid2">
+        <div class="card">
+          <p class="eyebrow">Goal 2 gives to the network</p>
+          <ul>
+            <li>Track records: how often each rule and each type was right (counts only, with noise added)</li>
+            <li>The reason-code catalogue itself: the shared vocabulary of the network</li>
+            <li>The daily logbook fingerprint</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Goal 2 receives from the network</p>
+          <ul>
+            <li><strong>Starting track records</strong> for a new neighborhood. They count for at most 20 cases, so local evidence quickly takes over. They can never on their own make a verdict HIGH: that needs 30 local confirmed cases.</li>
+            <li>Network context in explanations: "matches pattern NS-0042, seen at 4 other sites"</li>
+          </ul>
+          <p class="small muted">Network evidence changes confidence only through the clue <span class="mono">e_sig</span> inside the calibrated model, never as an extra bonus.</p>
+        </div>
+      </div>
+      <footer class="foot"><a href="goal1-detection.html">← Goal 1 · Detection</a> · Next: <a href="goal3-governance.html">Goal 3 · Decisions &amp; governance →</a></footer>
+    </section>
+  </main>
+</div>
+</body>
+</html>

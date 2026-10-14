@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escalation &amp; Governance</title>
+<meta name="description" content="Goal 3 of EnergyMind: what the AI may do alone, the autonomy tiers, the safety rules, the operator app, and how trust is earned and lost.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/></svg>EnergyMind</a>
+    <nav class="nav" aria-label="Pages">
+      <a href="index.html">Overview</a>
+      <a href="goal1-detection.html">1 · Detection</a>
+      <a href="goal2-confidence.html">2 · Confidence</a>
+      <a href="goal3-governance.html" aria-current="page">3 · Decisions</a>
+      <a href="goal4-noosphere.html">4 · Sharing</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page">
+  <aside class="toc" aria-label="On this page">
+    <p class="toc-title">Goal 3</p>
+    <ol>
+      <li><a href="#job">The job</a></li>
+      <li><a href="#actions">Possible actions</a></li>
+      <li><a href="#tiers">The four tiers</a></li>
+      <li><a href="#safety">8 safety rules</a></li>
+      <li><a href="#policy">How the policy decides</a></li>
+      <li><a href="#matrix">Escalation matrix</a></li>
+      <li><a href="#thresholds">Choosing thresholds</a></li>
+      <li><a href="#life">Life of an incident</a></li>
+      <li><a href="#app">The operator app</a></li>
+      <li><a href="#trust">Over-trust, under-trust</a></li>
+      <li><a href="#earned">Earned autonomy</a></li>
+      <li><a href="#learning">Learning loop</a></li>
+      <li><a href="#degraded">When things break</a></li>
+      <li><a href="#account">Who is accountable</a></li>
+      <li><a href="#goal4">Link to Goal 4</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section class="hero" id="job">
+      <p class="eyebrow">Goal 3 · Human-AI escalation &amp; governance</p>
+      <h1>Decide who acts: the AI alone, or a person</h1>
+      <p class="lead">Goal 3 takes each verdict and decides what happens next. The AI may fix <strong>data</strong> on its own, because data fixes can be undone. Anything that touches the <strong>grid</strong> or a <strong>customer</strong> goes to a person. The rules for this are written by humans, versioned, and backed by safety rules that no setting can switch off.</p>
+      <div class="grid2">
+        <div class="card"><p class="eyebrow">Input</p><p>A verdict and explanation from Goal 2: type, confidence band, severity, evidence count, novelty.</p></div>
+        <div class="card"><p class="eyebrow">Output</p><p>A decision (tier + actions), automatic data fixes, a card on the operator's screen, the operator's answer, and labels the system learns from.</p></div>
+      </div>
+      <p class="note">What the challenge asks for: clearly define what the AI can do on its own and when a human must decide; thresholds for automatic corrective actions; situations that require human approval; an operator interface for quick review, override or approval; and measures against both over-trust and under-trust of the AI.</p>
+    </section>
+
+    <section id="actions">
+      <h2>What actions exist</h2>
+      <p>We read the challenge's "automatic corrective actions" as <strong>actions on data</strong>. Actions on the grid or towards people are only ever recommendations.</p>
+      <div class="grid2">
+        <div class="card">
+          <p class="eyebrow">Data actions · the AI may do these alone</p>
+          <ul>
+            <li><strong>Flag</strong>: mark readings as suspect</li>
+            <li><strong>Quarantine</strong>: billing, forecasting and control stop using them</li>
+            <li><strong>Substitute</strong>: publish an estimate (from the virtual sensor), clearly labelled; the original is kept</li>
+            <li><strong>Down-weight</strong>: stop using this meter as a "neighbor" for others</li>
+            <li><strong>Re-read</strong>: ask the meter to send its data again</li>
+            <li><strong>Draft a ticket</strong>: prepare a repair request (not sent)</li>
+          </ul>
+          <p class="small muted">All of these can be undone in one click.</p>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Real-world actions · a person must approve</p>
+          <ul>
+            <li>Send a field crew (inspection, recalibration, replacement)</li>
+            <li>Contact a customer</li>
+            <li>Open an under-reporting investigation (<strong>always</strong> a person)</li>
+            <li>Open a security incident</li>
+            <li>Change something on the grid (move load, ask solar to reduce, adjust the transformer): the AI only recommends</li>
+          </ul>
+          <p class="small muted">Emergency alerts are sent automatically, but the response is human.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tiers">
+      <h2>The four tiers</h2>
+      <div class="ladder">
+        <div class="rung"><span class="tier tier-0">T0</span><div><h3>Fix alone</h3><p>The AI applies data fixes and logs them. Nobody looks at each case; a daily digest lists them, and <strong>5 % are randomly picked for human audit</strong> so we keep measuring whether the AI is right.</p></div></div>
+        <div class="rung"><span class="tier tier-1">T1</span><div><h3>Fix alone, then a person reviews</h3><p>The AI applies <strong>reversible</strong> data fixes and drafts follow-ups. A person reviews within <strong>24 hours</strong> and confirms or undoes.</p></div></div>
+        <div class="rung"><span class="tier tier-2">T2</span><div><h3>A person must approve</h3><p>The AI only flags and recommends. A person approves, rejects, reclassifies or escalates within <strong>4 hours</strong> (1 hour if severe).</p></div></div>
+        <div class="rung"><span class="tier tier-3">T3</span><div><h3>Emergency</h3><p>Immediate alert. The AI may quarantine a suspicious data stream (reversible). A person must acknowledge within <strong>5 minutes</strong> and leads the response.</p></div></div>
+        <div class="rung"><span class="tier tier-d">DEG</span><div><h3>Degraded mode</h3><p>If part of the system is broken: rules only, no automatic fixes except flags, and everything non-trivial goes to a person.</p></div></div>
+      </div>
+    </section>
+
+    <section id="safety">
+      <h2>The 8 safety rules</h2>
+      <p>These are written into the code. No settings file can override them, and an automatic test checks each one every time the code changes.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>#</th><th>Rule</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">I-1</td><td>A grid event or ambiguous incident is <strong>never</strong> hidden, quarantined or closed automatically.</td><td>Hiding a real event is the most dangerous error.</td></tr>
+          <tr><td class="mono">I-2</td><td>A deviation confirmed by 2 or more independent sources is never quarantined automatically.</td><td>Confirmation means the world may really have changed.</td></tr>
+          <tr><td class="mono">I-3</td><td>No grid or customer action is ever automatic.</td><td>Physical and human consequences belong to people.</td></tr>
+          <tr><td class="mono">I-4</td><td>Suspected under-reporting and suspected attacks always go to a person (T2 or T3), whatever the confidence.</td><td>Legal, customer and security consequences.</td></tr>
+          <tr><td class="mono">I-5</td><td>Every automatic action can be undone and is logged with its undo.</td><td>Mistakes stay cheap.</td></tr>
+          <tr><td class="mono">I-6</td><td><strong>No log, no action.</strong> If the logbook cannot be written, automatic actions stop.</td><td>Accountability before speed.</td></tr>
+          <tr><td class="mono">I-7</td><td>The AI only gets more freedom from <strong>local</strong> results and <strong>two</strong> human approvals; other neighborhoods' results never count.</td><td>Knowledge can be shared; authority cannot.</td></tr>
+          <tr><td class="mono">I-8</td><td>Novel or LOW-confidence incidents are never handled in T0.</td><td>The AI must not act on what it does not understand.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="policy">
+      <h2>How the policy decides</h2>
+      <p>The policy is a settings file (<span class="mono">policy.yaml</span>) written by humans. Each version is kept, and changing it requires two people to approve. For each verdict, rules are checked in this order, and the first rule that matches decides:</p>
+      <ol class="flow">
+        <li><div class="box"><h3>Is the system healthy?</h3><p>If not → degraded mode, whatever the verdict.</p></div></li>
+        <li><div class="box"><h3>Do the safety rules apply?</h3><p>For example, a grid event can never be fixed alone.</p></div></li>
+        <li><div class="box"><h3>Is it a security case?</h3><p>Replay or fake data → T3.</p></div></li>
+        <li><div class="box"><h3>Is there an active network alert?</h3><p>A warning from other neighborhoods (Goal 4) can only <strong>raise</strong> the tier.</p></div></li>
+        <li><div class="box"><h3>Rules per type</h3><p>Grid → T2/T3, equipment → T2, under-reporting → T2, data problems → T0/T1 depending on band, evidence and earned freedom.</p></div></li>
+        <li><div class="box"><h3>Nothing matched?</h3><p>Default is <strong>T2</strong>: a person decides.</p></div></li>
+      </ol>
+      <p><strong>What the policy looks at:</strong> type and sub-type, confidence band, how many possible answers remain, evidence count (out of 5), novelty, severity, how many sources confirm it, how many homes are affected, whether the meter feeds billing or control, the AI's earned freedom for this problem type, and active network alerts.</p>
+      <p><span class="who who-human">Written by humans</span> <span class="who who-ai">Applied by the AI</span></p>
+    </section>
+
+    <section id="matrix">
+      <h2>Escalation matrix</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Situation</th><th>Tier</th><th>AI does</th><th>Person does</th><th>Explanation shown</th></tr></thead>
+        <tbody>
+          <tr><td>Short data glitch (spike, short gap), HIGH, one source</td><td><span class="tier tier-0">T0</span></td><td>Quarantine + estimate + re-read</td><td>Digest; 5 % audited</td><td>Reason codes, estimate used</td></tr>
+          <tr><td>Lasting data problem (drift, offset, frozen), HIGH/MEDIUM, one source</td><td><span class="tier tier-1">T1</span></td><td>Reversible quarantine + ticket draft</td><td>Reviews within 24 h; one-click undo</td><td>Trend chart, neighbors, repair link</td></tr>
+          <tr><td>Data problem but confirmed by 2+ sources</td><td><span class="tier tier-2">T2</span></td><td>Flag only</td><td>Approves</td><td>Conflicting evidence side by side</td></tr>
+          <tr><td>Grid event, low/medium severity</td><td><span class="tier tier-2">T2</span></td><td>Flag + recommendation</td><td>Decides</td><td>Spread, transformer, weather</td></tr>
+          <tr><td>Grid event, severe (outage, dangerous voltage, overload)</td><td><span class="tier tier-3">T3</span></td><td>Immediate alert</td><td>Acknowledges within 5 min</td><td>Same, condensed</td></tr>
+          <tr><td>Equipment fault</td><td><span class="tier tier-2">T2</span></td><td>Ticket draft</td><td>Approves sending a crew</td><td>Resistance or solar evidence</td></tr>
+          <tr><td>Suspected under-reporting</td><td><span class="tier tier-2">T2 always</span></td><td>Flag + evidence package</td><td>Decides on investigation</td><td>Missing energy, voltage/current mismatch</td></tr>
+          <tr><td>Fake or replayed data</td><td><span class="tier tier-3">T3</span></td><td>Alert + quarantine stream + freeze dependent automation</td><td>Security team</td><td>Copy detection, transformer vs meters</td></tr>
+          <tr><td>Ambiguous or novel</td><td><span class="tier tier-2">T2</span></td><td>Flag</td><td>Decides and labels</td><td>Ranked hypotheses + what would settle it</td></tr>
+          <tr><td>Not enough evidence</td><td><span class="tier tier-1">T1</span></td><td>Flag + re-read</td><td>Reviews</td><td>Which sources are missing</td></tr>
+          <tr><td>System partly broken</td><td><span class="tier tier-d">DEG</span></td><td>Flag only</td><td>Handles everything non-trivial</td><td>Status banner</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="thresholds">
+      <h2>How the thresholds are chosen</h2>
+      <p>The thresholds are not guesses. We give each kind of mistake a cost and pick the settings with the lowest total cost on test data, while keeping the number of reviews per day within what operators can handle.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Mistake</th><th class="num">Relative cost</th></tr></thead>
+        <tbody>
+          <tr><td>A real grid event was quarantined as "bad data"</td><td class="num">200</td></tr>
+          <tr><td>A real equipment fault was treated as bad data</td><td class="num">50</td></tr>
+          <tr><td>Right family, wrong sub-type (e.g. drift vs offset)</td><td class="num">5</td></tr>
+          <tr><td>A person had to review a case (their time)</td><td class="num">1</td></tr>
+        </tbody>
+      </table></div>
+      <p class="small muted">These weights are starting values, to be confirmed with real operators.</p>
+    </section>
+
+    <section id="life">
+      <h2>Life of an incident</h2>
+      <p class="chain">
+        <span class="node">Opened</span><span class="arrow">→</span>
+        <span class="node">Verdict given</span><span class="arrow">→</span>
+        <span class="node">Fixed alone (T0) · Fixed, waiting review (T1) · Waiting approval (T2) · Emergency (T3)</span><span class="arrow">→</span>
+        <span class="node">Resolved (or overridden, then resolved)</span><span class="arrow">→</span>
+        <span class="node">Closed</span>
+      </p>
+      <ul>
+        <li>Every change of state writes a logbook entry.</li>
+        <li>A verdict can be revised (late data); the revision is logged.</li>
+        <li>A closed incident reopens if the problem returns within 24 hours.</li>
+        <li><strong>Resolved incidents carry a final, human-confirmed label.</strong> These labels are what the system learns from, and the only incidents that may be shared with other neighborhoods (Goal 4).</li>
+      </ul>
+    </section>
+
+    <section id="app">
+      <h2>The operator app</h2>
+      <p>Built in Phase 2 with Streamlit. The <a href="index.html#app">overview page</a> shows the queue, the incident card, and what each button does behind the scenes.</p>
+      <div class="grid3">
+        <div class="card"><h3>Queue</h3><p>Open incidents sorted by tier, severity and deadline, with a street map that highlights the affected homes.</p></div>
+        <div class="card"><h3>Incident card</h3><p>Everything needed to decide in under a minute: verdict, confidence, reasons, ruled-out alternative, chart, track record, similar cases, actions taken.</p></div>
+        <div class="card"><h3>Review inbox</h3><p>Batch review of T1 fixes: confirm or undo.</p></div>
+        <div class="card"><h3>Network inbox</h3><p>Approve what to share with, and adopt from, other neighborhoods.</p></div>
+        <div class="card"><h3>Trust dashboard</h3><p>How often the AI is right per type, how often it is overruled, its freedom levels, and rubber-stamp warnings.</p></div>
+        <div class="card"><h3>Logbook</h3><p>Search any decision, check the hash chain, recompute a verdict.</p></div>
+      </div>
+      <h3>Button rules</h3>
+      <ul>
+        <li><strong>Reclassify</strong> requires a final type and a reason (wrong type, real event, known maintenance, sensor already replaced, other). It becomes a training label.</li>
+        <li><strong>Approving a LOW-confidence recommendation</strong> requires one written line of justification.</li>
+        <li><strong>Undo</strong> reverses every automatic action of the incident and tells billing and forecasting to recompute.</li>
+        <li>The full evidence is always one click away, never hidden behind the verdict. Keyboard shortcuts make review quick.</li>
+      </ul>
+    </section>
+
+    <section id="trust">
+      <h2>Over-trust and under-trust</h2>
+      <div class="grid2">
+        <div class="card">
+          <p class="eyebrow">Over-trust · approving everything blindly</p>
+          <ul>
+            <li>The verdict is always shown <strong>with</strong> its evidence and the alternative it ruled out</li>
+            <li><strong>Rubber-stamp detector:</strong> if a person approves more than 98 % of their last 50 decisions in under 5 seconds each, the supervisor is notified (as a support signal, not a sanction)</li>
+            <li>A justification is required to approve LOW-confidence recommendations</li>
+            <li>5 % of automatic fixes are randomly audited</li>
+            <li>Openly announced training sessions with historical cases, some with wrong AI verdicts</li>
+            <li>Nothing irreversible is ever automatic</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Under-trust · ignoring the AI</p>
+          <ul>
+            <li>Each card shows the AI's <strong>track record</strong> for that type ("right in 94 % of 212 cases")</li>
+            <li>Physical evidence: charts, neighbors, similar past cases and how they ended</li>
+            <li>Visible feedback: "your corrections this month changed the drift setting for meter model X"</li>
+            <li><strong>Earned autonomy</strong> (below): freedom grows only with measured results</li>
+            <li>Fewer, better alerts: incidents are grouped, T0 goes in a digest, alert rates are capped. Too many false alarms is the main cause of under-trust.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="earned">
+      <h2>Earned autonomy: freedom is slow to earn and fast to lose</h2>
+      <p>For each data problem type, the AI has a freedom level:</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Level</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">L0</td><td>A person must approve (T2)</td></tr>
+          <tr><td class="mono">L1</td><td>Fix alone, then a person reviews (T1)</td></tr>
+          <tr><td class="mono">L2</td><td>Fix alone, digest only (T0)</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><strong>Fixed ceilings:</strong> grid events, equipment faults, under-reporting and attacks stay at L0 forever. Other data problems start at L1 and can reach L2 at most.</li>
+        <li><strong>Going up:</strong> over the last 100 or more cases confirmed by a person, the AI's precision must be at least 0.97 <em>even in the pessimistic estimate</em> (the lower bound of a 95 % confidence interval), with zero serious mistakes in 90 days. The system then <em>proposes</em> a promotion, and <strong>two people</strong> must approve it.</li>
+        <li><strong>Going down:</strong> one serious mistake (a real event that had been fixed as bad data), or precision falling below 0.90 → <strong>automatic</strong>, immediate drop of one level, logged and reported.</li>
+      </ul>
+    </section>
+
+    <section id="learning">
+      <h2>The learning loop</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Signal</th><th>What it changes</th><th>How often</th></tr></thead>
+        <tbody>
+          <tr><td>Final labels of resolved incidents</td><td>Track records and confidence calibration</td><td>Weekly</td></tr>
+          <tr><td>"This was a real event" on a data verdict</td><td>Serious-mistake review + freedom reduced + case added to the permanent tests</td><td>Immediately</td></tr>
+          <tr><td>All labels collected</td><td>A new classifier is trained, runs silently for 2 weeks, and goes live only if it passes the tests and a person approves</td><td>Monthly</td></tr>
+          <tr><td>Normal data</td><td>"Expected value" models refreshed (incident periods excluded)</td><td>Monthly</td></tr>
+          <tr><td>Human-confirmed incidents</td><td>Can be shared with the network (Goal 4)</td><td>Daily</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="degraded">
+      <h2>When things break: fail safe, never fail silently</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Problem</th><th>Mode</th><th>Behavior</th></tr></thead>
+        <tbody>
+          <tr><td>Classifier or calibration broken</td><td><span class="tier tier-d">DEG</span></td><td>Rules only; everything goes to T2; banner in the app</td></tr>
+          <tr><td>Incoming data looks very different from training data (season taken into account)</td><td>Caution</td><td>Band capped at MEDIUM, so nothing is fixed without a person looking</td></tr>
+          <tr><td>Logbook cannot be written</td><td><span class="tier tier-d">DEG</span></td><td>No automatic actions (no log, no action)</td></tr>
+          <tr><td>Transformer meter offline</td><td>Caution</td><td>Evidence count drops; more cases go to a person</td></tr>
+          <tr><td>Network broker unreachable</td><td>Normal</td><td>The neighborhood works fully alone; messages wait</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="account">
+      <h2>Who is accountable when it is wrong?</h2>
+      <p>The challenge asks this question directly. Our answer: <strong>every outcome can be traced to the exact model version, policy version, rule and person behind it.</strong></p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Activity</th><th>Does it</th><th>Answers for it</th></tr></thead>
+        <tbody>
+          <tr><td>T0 / T1 automatic fixes</td><td>The AI</td><td><strong>The utility</strong>, which approved the policy that allows them</td></tr>
+          <tr><td>T2 / T3 decisions</td><td>The operator</td><td><strong>The operator / shift supervisor</strong></td></tr>
+          <tr><td>The policy and the AI's freedom levels</td><td>Governance owner</td><td><strong>The utility</strong></td></tr>
+          <tr><td>Model quality and monitoring</td><td>ML team</td><td><strong>ML lead</strong></td></tr>
+          <tr><td>Sharing and adopting knowledge</td><td>Knowledge steward</td><td><strong>The utility</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>When the AI is wrong <em>inside</em> its allowed freedom, the real question is whether the policy was right, and that policy has a named human owner.</p>
+    </section>
+
+    <section id="goal4">
+      <h2>How Goal 3 connects to Goal 4</h2>
+      <div class="callout"><p><strong>Rule:</strong> knowledge from other neighborhoods may automatically make this neighborhood <em>more careful</em>. Anything that would make it <em>less careful</em> requires a local test and local human approval.</p></div>
+      <div class="grid2">
+        <div class="card">
+          <p class="eyebrow">Goal 3 gives to the network</p>
+          <ul>
+            <li><strong>The publishing gate:</strong> only human-confirmed incidents may be shared, and a person approves each publication</li>
+            <li>Which repair fixed which problem, and how fast</li>
+            <li>Feedback: did an adopted pattern actually help?</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Goal 3 receives from the network</p>
+          <ul>
+            <li><strong>The adoption gate:</strong> a person approves each new pattern after its silent test</li>
+            <li><strong>Network alerts</strong> (e.g. a replay campaign): can raise tiers, never lower them, never trigger grid actions</li>
+            <li>Repair tips shown on incident cards ("at 6 sites, 83 % fixed by recalibration")</li>
+            <li><strong>Never:</strong> more freedom for the AI (rule I-7)</li>
+          </ul>
+        </div>
+      </div>
+      <footer class="foot"><a href="goal2-confidence.html">← Goal 2 · Confidence</a> · Next: <a href="goal4-noosphere.html">Goal 4 · Sharing between neighborhoods →</a></footer>
+    </section>
+  </main>
+</div>
+</body>
+</html>

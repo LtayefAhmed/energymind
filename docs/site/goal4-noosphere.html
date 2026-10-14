@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Noosphere Sharing</title>
+<meta name="description" content="Goal 4 of EnergyMind: how neighborhoods share patterns and calibration without sharing private data, how shared knowledge is tested, and how it plugs into Goals 1 to 3.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/></svg>EnergyMind</a>
+    <nav class="nav" aria-label="Pages">
+      <a href="index.html">Overview</a>
+      <a href="goal1-detection.html">1 · Detection</a>
+      <a href="goal2-confidence.html">2 · Confidence</a>
+      <a href="goal3-governance.html">3 · Decisions</a>
+      <a href="goal4-noosphere.html" aria-current="page">4 · Sharing</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page">
+  <aside class="toc" aria-label="On this page">
+    <p class="toc-title">Goal 4</p>
+    <ol>
+      <li><a href="#job">The job</a></li>
+      <li><a href="#network">The network</a></li>
+      <li><a href="#shared">Shared vs private</a></li>
+      <li><a href="#objects">5 kinds of knowledge</a></li>
+      <li><a href="#publish">Publishing</a></li>
+      <li><a href="#broker">The broker</a></li>
+      <li><a href="#adopt">Adopting</a></li>
+      <li><a href="#plugs">How it plugs into Goals 1–3</a></li>
+      <li><a href="#story">End-to-end story</a></li>
+      <li><a href="#security">Security</a></li>
+      <li><a href="#privacy">Privacy rules</a></li>
+      <li><a href="#kinds">Different kinds of nodes</a></li>
+      <li><a href="#future">Federated learning</a></li>
+      <li><a href="#experiment">Phase 2 experiment</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <section class="hero" id="job">
+      <p class="eyebrow">Goal 4 · Shared learning across the Noosphere</p>
+      <h1>One neighborhood learns, every neighborhood benefits</h1>
+      <p class="lead">When one neighborhood discovers a new problem (a new tampering trick, a meter model that drifts, an attack), the others should recognize it the first time it reaches them. Goal 4 shares that <strong>knowledge</strong> between neighborhoods <strong>without sharing private data</strong>, and every neighborhood tests incoming knowledge on its own data before using it.</p>
+      <div class="callout"><h3>The vaccine analogy</h3><p>A vaccine does not give you the disease. It gives your body a description of it, so your body recognizes it on first contact. Goal 4 shares the <em>description</em> of a problem (its pattern), never the households' data.</p></div>
+      <p class="note">What the challenge asks for: design and document how several nodes (factories, neighborhoods, microgrids) could share anomaly patterns, calibration insights and relevant knowledge; address privacy (what is shared, what stays local, and why). A working <em>single-node</em> prototype is required; multi-node sharing <strong>may remain a documented design</strong>. This page is that design. A small multi-node prototype is an optional Phase 2 bonus.</p>
+      <div class="callout"><p><strong>Goal 4 is not a separate system.</strong> It sits on top of each neighborhood's Goals 1–3. It <em>builds</em> shareable knowledge from their outputs and <em>feeds</em> adopted knowledge back into them, always through Goal 3's human approval gates.</p></div>
+    </section>
+
+    <section id="network">
+      <h2>The network: lightweight agents</h2>
+      <figure>
+        <div class="fig">
+          <svg class="sv" viewBox="0 0 680 320" role="img" aria-label="Four nodes (two neighborhoods, a factory, a microgrid) connect to a central knowledge broker. Only knowledge travels; raw data stays in each node.">
+            <rect x="20" y="20" width="170" height="64" rx="10" class="b-box"/>
+            <text x="105" y="46" text-anchor="middle" class="t-title">Neighborhood A</text>
+            <text x="105" y="66" text-anchor="middle" class="t-mono t-muted">raw data stays here</text>
+            <rect x="490" y="20" width="170" height="64" rx="10" class="b-box"/>
+            <text x="575" y="46" text-anchor="middle" class="t-title">Neighborhood B</text>
+            <text x="575" y="66" text-anchor="middle" class="t-mono t-muted">raw data stays here</text>
+            <rect x="20" y="236" width="170" height="64" rx="10" class="b-box"/>
+            <text x="105" y="262" text-anchor="middle" class="t-title">Factory C</text>
+            <text x="105" y="282" text-anchor="middle" class="t-mono t-muted">raw data stays here</text>
+            <rect x="490" y="236" width="170" height="64" rx="10" class="b-box"/>
+            <text x="575" y="262" text-anchor="middle" class="t-title">Microgrid D</text>
+            <text x="575" y="282" text-anchor="middle" class="t-mono t-muted">raw data stays here</text>
+            <line x1="190" y1="72" x2="250" y2="132" class="s-acc" stroke-width="2"/>
+            <line x1="490" y1="72" x2="430" y2="132" class="s-acc" stroke-width="2"/>
+            <line x1="190" y1="248" x2="250" y2="188" class="s-acc" stroke-width="2"/>
+            <line x1="490" y1="248" x2="430" y2="188" class="s-acc" stroke-width="2"/>
+            <rect x="250" y="125" width="180" height="70" rx="10" class="b-broker"/>
+            <text x="340" y="151" text-anchor="middle" class="t-title">Knowledge Broker</text>
+            <text x="340" y="170" text-anchor="middle" class="t-mono">registry · quorum · reputation</text>
+            <text x="340" y="185" text-anchor="middle" class="t-mono">fleet analytics</text>
+            <text x="340" y="112" text-anchor="middle" class="t-acc">only knowledge travels: patterns, statistics, alerts</text>
+            <text x="340" y="216" text-anchor="middle" class="t-muted">no raw readings · no meter IDs · no exact times</text>
+          </svg>
+        </div>
+        <figcaption>Each node is a full EnergyMind (Goals 1–3) that keeps working on its own. The broker, run by the utility, only stores and routes knowledge. It never sees raw data and cannot give orders.</figcaption>
+      </figure>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Agent</th><th>Can do</th><th>Never does</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Node agent</strong> (one per neighborhood, factory or microgrid)</td><td>Works fully alone even if the broker is down; publishes approved knowledge; tests incoming knowledge; switches on what was approved</td><td>Send raw data; use anything untested or unapproved</td></tr>
+          <tr><td><strong>Knowledge Broker</strong> (one, run by the utility)</td><td>Stores and routes knowledge; counts confirmations; scores the reliability of each source; spots fleet-wide problems</td><td>Command nodes; change a node's policy; see raw data</td></tr>
+        </tbody>
+      </table></div>
+      <p>These are simple software agents driven by rules: predictable, auditable and cheap. They are <strong>not</strong> chatbots. This matches the challenge's hint of "lightweight multi-agent concepts".</p>
+      <p><strong>Node profile:</strong> each node publishes a deliberately vague description of itself, used to decide which knowledge is relevant to it: its type (residential, factory, microgrid), climate zone (coastal north, center, arid south), solar share band (e.g. "10–30 %"), size band, meter models, and the catalogue version it uses. The profile is too vague to identify the site.</p>
+    </section>
+
+    <section id="shared">
+      <h2>What is shared, what stays private, and why</h2>
+      <div class="grid2">
+        <div class="card">
+          <p class="eyebrow">Shared</p>
+          <ul>
+            <li><strong>Problem patterns</strong>: built from Goal 1's evidence cards of incidents a person confirmed</li>
+            <li><strong>Calibration insights</strong>: drift and offset statistics per meter model; which alarm levels gave which accuracy; track records</li>
+            <li><strong>Repair tips</strong>: which action fixed which problem</li>
+            <li><strong>Alerts</strong>: signs of an active attack campaign</li>
+            <li><strong>Logbook fingerprints</strong>: one hash per day</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Stays private</p>
+          <ul>
+            <li><strong>Raw readings</strong>: a 15-minute consumption curve reveals when people are home, their routines and appliances. That is personal data under Tunisian law 2004-63 (supervised by the INPDP, the national data-protection authority).</li>
+            <li>Customer names, addresses, contracts, bills</li>
+            <li>Meter IDs, exact times, the exact street layout (security of critical infrastructure)</li>
+            <li>Individual tampering suspicions (presumption of innocence)</li>
+            <li>Operators' names and comments</li>
+            <li>The local logbook and the local policy</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout"><p><strong>Principle: share knowledge, not data.</strong> Every shared field is a ratio (no units), or an aggregate of several cases, or has statistical noise added. Usually more than one of these.</p></div>
+    </section>
+
+    <section id="objects">
+      <h2>The five kinds of shared knowledge</h2>
+      <div class="grid2">
+        <div class="card">
+          <p class="eyebrow">1 · Problem pattern (signature)</p>
+          <p>The average evidence card of at least 3–5 confirmed cases; a 16-point outline of the gap's shape over time, with scale removed; detector settings (for example "flag if closer than X to this pattern"); typical reason codes; how precise the pattern was at its source.</p>
+          <p class="small muted">Built from Goals 1, 2 and 3.</p>
+        </div>
+        <div class="card">
+          <p class="eyebrow">2 · Calibration insight</p>
+          <p>Per meter model: typical drift speed, offsets found after installation, noise level. Per detector: alarm level used and the resulting accuracy and false-alarm rate. Track-record counts per type.</p>
+          <p class="small muted">From Goals 1 and 2. Sent every quarter, with noise added.</p>
+        </div>
+        <div class="card">
+          <p class="eyebrow">3 · Repair tip</p>
+          <p>"Drift on meter model MM-A → recalibration: 37 cases, 86 % fixed, about 52 h." Groups smaller than 5 cases are not sent.</p>
+          <p class="small muted">From Goal 3.</p>
+        </div>
+        <div class="card">
+          <p class="eyebrow">4 · Alert</p>
+          <p>Type (replay campaign, fake data, tamper wave, firmware fault), signs to look for, who is concerned, how long it is valid, and which tiers to raise.</p>
+          <p class="small muted">From Goal 3 emergencies. The only knowledge applied before testing, because it can only make nodes <em>more careful</em>.</p>
+        </div>
+        <div class="card">
+          <p class="eyebrow">5 · Fleet advisory</p>
+          <p>Created by the broker: "Meter model MM-C drifts faster than its accuracy class allows at 4 of 6 sites. Recalibrate first."</p>
+          <p class="small muted">Something no single neighborhood could see alone.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="publish">
+      <h2>Publishing: from a local incident to shared knowledge</h2>
+      <ol class="flow">
+        <li><div class="box"><h3>An incident is resolved with a human-confirmed label</h3><p>Only these qualify. Unresolved ambiguous incidents never leave the neighborhood.</p><div class="meta"><span class="who who-human">Goal 3</span></div></div></li>
+        <li><div class="box"><h3>Wait for enough cases</h3><p>Cases of the same type are collected; never-seen patterns are grouped by similarity. A pattern is built only once there are at least 3 cases (5 when the problem relates to customers).</p><div class="meta"><span class="who who-rule">Privacy rule</span></div></div></li>
+        <li><div class="box"><h3>Generalize</h3><p>Average evidence card, median shape outline, detector settings.</p><div class="meta"><span class="who who-rule">Fixed formulas</span></div></div></li>
+        <li><div class="box"><h3>Privacy check</h3><p>Only allowed fields can leave; noise is added to counts; small groups are removed; times are rounded to the week.</p><div class="meta"><span class="who who-rule">Automatic</span></div></div></li>
+        <li><div class="box"><h3>A person approves</h3><p>The knowledge steward sees the <strong>exact</strong> content that will leave and approves it in the Network inbox.</p><div class="meta"><span class="who who-human">Human</span></div></div></li>
+        <li><div class="box"><h3>Sign, log, send</h3><p>Digitally signed with the neighborhood's key, written to the logbook, then sent to the broker.</p><div class="meta"><span class="who who-rule">Fixed rule</span></div></div></li>
+      </ol>
+      <p class="small muted">Timing: patterns as soon as ready; calibration and repair tips every quarter; alerts immediately; logbook fingerprints daily.</p>
+    </section>
+
+    <section id="broker">
+      <h2>The broker: routing, trust and fleet view</h2>
+      <div class="grid3">
+        <div class="card"><h3>Routing</h3><p>Sends each item only to nodes it is relevant to. Data problems go to nodes with the same meter model; grid patterns go only to the same node type and climate zone. Nodes must use compatible catalogue versions.</p></div>
+        <div class="card"><h3>Confirmation (quorum)</h3><p>A pattern's status goes: published → confirmed elsewhere (useful at 2 other nodes) → <strong>network-confirmed</strong> (3 or more independent nodes, weighted by reliability) → retired (expired or rejected). One node alone, however reliable, is never enough.</p></div>
+        <div class="card"><h3>Reliability score</h3><p>Each source node has a score that rises when its items are adopted and useful, and falls when they are rejected after testing or prove harmful. New nodes start in the middle.</p></div>
+        <div class="card"><h3>Fleet analytics</h3><p>Combines calibration insights from all nodes to estimate each meter model's real drift. If a model drifts too much at 3 or more sites, it issues a fleet advisory.</p></div>
+        <div class="card"><h3>Logbook fingerprints</h3><p>Stores each node's daily fingerprint, so a rewritten logbook would no longer match.</p></div>
+      </div>
+    </section>
+
+    <section id="adopt">
+      <h2>Adopting: test first, then a person approves</h2>
+      <ol class="flow">
+        <li><div class="box"><h3>Check it is genuine and relevant</h3><p>Valid signature, compatible version, matching profile. Otherwise it is discarded and logged.</p></div></li>
+        <li><div class="box"><h3>Is it an alert?</h3><p>Yes → apply the tier raise now (it can only add caution), and the operator reviews it afterwards. No → continue.</p></div></li>
+        <li><div class="box"><h3>Test on local history</h3><p>Run the pattern on this neighborhood's past confirmed incidents and 30 days of normal data.</p></div></li>
+        <li><div class="box"><h3>Silent live test for 14 days</h3><p>The pattern runs on live data and its results are logged, but it has <strong>no effect</strong> on decisions.</p></div></li>
+        <li><div class="box"><h3>Does it pass?</h3><p>At most 1 false match per week. If local cases exist, at least 80 % precision on them. No conflict with the safety rules. If there are no local cases yet, it is adopted in "watch" mode: shown as context only, with low weight.</p></div></li>
+        <li><div class="box"><h3>A local person approves</h3><p>In the Network inbox, with the test results shown.</p><div class="meta"><span class="who who-human">Goal 3 gate</span></div></div></li>
+        <li><div class="box"><h3>Switched on, monitored, expires</h3><p>Activated in Goals 1–3, usefulness tracked and reported back, retired automatically when it expires.</p></div></li>
+      </ol>
+      <div class="callout"><p><strong>The silent test is the defense against bad or malicious knowledge.</strong> A wrong pattern must prove itself on the receiving neighborhood's <em>own</em> data before it can influence anything.</p></div>
+    </section>
+
+    <section id="plugs">
+      <h2>How adopted knowledge plugs into Goals 1, 2 and 3</h2>
+      <p>This is where Goal 4 connects to the rest of the system.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Knowledge</th><th>Lands in</th><th>Exactly how</th><th>Effect</th><th>Limit</th></tr></thead>
+        <tbody>
+          <tr><td>Problem pattern</td><td><a href="goal1-detection.html#detectors">Goal 1 · detectors</a></td><td>New detector <strong>D-SIG</strong> measures how close an incident's evidence card is to the pattern and flags it when it is close enough</td><td>Recognizes problems never seen locally</td><td>Settings only, never code; tested first</td></tr>
+          <tr><td>Problem pattern</td><td><a href="goal1-detection.html#attribution">Goal 1 · "what is it?"</a></td><td>The closeness becomes clue <span class="mono">e_sig</span> in the classifier</td><td>Better sub-type accuracy</td><td>Its weight is learned locally</td></tr>
+          <tr><td>Problem pattern</td><td><a href="goal2-confidence.html#codes">Goal 2 · explanation</a></td><td>Reason code RC-NET-01 and a "similar network case"</td><td>"Seen at 4 other sites" helps against under-trust</td><td>Clearly labelled as network evidence</td></tr>
+          <tr><td>Drift speed per meter model</td><td><a href="goal1-detection.html#detectors">Goal 1 · drift detector</a></td><td>CUSUM tuned to catch that model's known drift faster</td><td>Earlier drift detection</td><td>Only if the local test shows no extra false alarms</td></tr>
+          <tr><td>Starting alarm levels</td><td>Goal 1 · new neighborhood</td><td>Initial settings copied from similar neighborhoods</td><td>Useful from day one</td><td>Replaced by local values after 30 days</td></tr>
+          <tr><td>Track records</td><td><a href="goal2-confidence.html#howsure">Goal 2 · confidence</a></td><td>Starting values for a new neighborhood, worth at most 20 cases</td><td>Sensible confidence from day one</td><td>Cannot make a verdict HIGH alone (30 local cases needed)</td></tr>
+          <tr><td>Repair tip</td><td><a href="goal3-governance.html#app">Goal 3 · incident card</a></td><td>"At 6 sites, 83 % fixed by recalibration"</td><td>Better, faster decisions</td><td>Context only, no tier change</td></tr>
+          <tr><td>Alert</td><td><a href="goal3-governance.html#policy">Goal 3 · policy</a></td><td>Raises the tier of matching problem types</td><td>Coordinated caution</td><td>Only raises; never triggers grid actions</td></tr>
+          <tr><td>Fleet advisory</td><td>Goal 3 dashboard + Goal 1</td><td>Shown to operators; after approval, more sensitive drift checks for the affected model</td><td>Maintenance before failure</td><td>Operator approval needed</td></tr>
+          <tr><td><em>Anything</em></td><td>Goal 3 · AI freedom</td><td>—</td><td><strong>None</strong></td><td>Rule I-7: network results never give the AI more freedom</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="story">
+      <h2>End-to-end story: a new tampering trick spreads</h2>
+      <ol class="flow">
+        <li><div class="box"><h3>Neighborhood A sees something new</h3><p>Three incidents with no matching rule: meters reading zero at night while the street's energy balance shows a gap. Marked NOVEL → sent to a person.</p></div></li>
+        <li><div class="box"><h3>Operator A labels them</h3><p>"Under-reporting: night-time zeroing." Two more cases follow, also confirmed, bringing the total to 5.</p></div></li>
+        <li><div class="box"><h3>A pattern is built and approved</h3><p>Pattern NS-0057 is built from the 5 cases. Operator A approves the exact content in the Network inbox, and it is signed and sent.</p></div></li>
+        <li><div class="box"><h3>The broker routes it</h3><p>To other residential neighborhoods.</p></div></li>
+        <li><div class="box"><h3>Neighborhood B tests it silently</h3><p>On its history, then live for 14 days: 0.3 false matches per week and 2 local hits. It passes.</p></div></li>
+        <li><div class="box"><h3>Operator B approves</h3><p>D-SIG NS-0057 is switched on.</p></div></li>
+        <li><div class="box"><h3>Neighborhood B catches it the first time</h3><p>A new incident matches NS-0057 and still goes to a person (under-reporting is always T2). Operator B confirms.</p></div></li>
+        <li><div class="box"><h3>Feedback</h3><p>"Useful" is reported. Neighborhood A's reliability rises and the pattern is now confirmed elsewhere.</p></div></li>
+      </ol>
+      <div class="callout"><p>Neighborhood B recognized the trick on its <strong>first</strong> occurrence instead of after weeks of unexplained missing energy, and a person still made the decision. <strong>Knowledge traveled; authority did not.</strong></p></div>
+    </section>
+
+    <section id="security">
+      <h2>Security</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Threat</th><th>Defense</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Poisoning</strong>: a broken or hacked node shares misleading patterns</td><td>Silent tests on local data; reliability scores; confirmation by 3 or more nodes; patterns are settings, not code</td></tr>
+          <tr><td><strong>Fake nodes</strong> creating a fake majority</td><td>Nodes are registered with utility-issued keys; only registered, distinct nodes count</td></tr>
+          <tr><td><strong>Message tampering or replay</strong></td><td>Digital signatures, unique message IDs, expiry dates; duplicates rejected</td></tr>
+          <tr><td><strong>Guessing private data</strong> from shared statistics</td><td>Minimum group sizes, added noise, small groups removed, no raw data, times rounded to the week</td></tr>
+          <tr><td><strong>Hacked broker</strong></td><td>The broker cannot command nodes, and nodes re-test everything locally</td></tr>
+          <tr><td><strong>Broker down</strong></td><td>Nodes keep working alone; messages wait</td></tr>
+          <tr><td><strong>Attackers avoiding known patterns</strong></td><td>Patterns only add to local detection; physics checks don't rely on knowing the trick</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="privacy">
+      <h2>Privacy rules</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Rule</th><th>Content</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">PR-1</td><td>Only allowed fields can leave a node. Free text, meter IDs, exact times and the street layout are blocked automatically.</td></tr>
+          <tr><td class="mono">PR-2</td><td>A pattern needs at least 3 confirmed cases on 3 different meters (5 for customer-related problems). Security alerts are exempt, because they describe devices and attacks, not people.</td></tr>
+          <tr><td class="mono">PR-3</td><td>Noise is added to every count (differential privacy, budget ε = 1 per quarter per node). Groups smaller than 5 are removed.</td></tr>
+          <tr><td class="mono">PR-4</td><td>Shape outlines have their scale removed and are combined across cases: no amounts and no exact times.</td></tr>
+          <tr><td class="mono">PR-5</td><td>Under-reporting patterns describe a <em>technique</em>, never a customer. The source node is anonymous to the other nodes.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="kinds">
+      <h2>Different kinds of nodes</h2>
+      <p>Neighborhoods, factories and microgrids can learn from each other because they all use the same evidence card (ratios only) and the same reason codes.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Knowledge</th><th class="center">Neighborhood ↔ neighborhood</th><th class="center">↔ Factory</th><th class="center">↔ Microgrid</th></tr></thead>
+        <tbody>
+          <tr><td>Data problems (drift, frozen, scale, replay)</td><td class="center">✔</td><td class="center">✔</td><td class="center">✔</td></tr>
+          <tr><td>Calibration per meter model</td><td class="center">✔</td><td class="center">✔ if same models</td><td class="center">✔</td></tr>
+          <tr><td>Grid-event patterns</td><td class="center">✔ same climate</td><td class="center">✗</td><td class="center">partly (solar)</td></tr>
+          <tr><td>Equipment (solar inverter)</td><td class="center">✔</td><td class="center">partly</td><td class="center">✔</td></tr>
+          <tr><td>Under-reporting</td><td class="center">✔</td><td class="center">✗</td><td class="center">✗</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="future">
+      <h2>Future: federated learning</h2>
+      <p>Federated learning means each node trains a model on its own data, and only the model is combined, never the data.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Option</th><th>What is shared</th><th>Why later, not now</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Federated EBM</strong>: each node trains its explainable classifier locally and the broker merges them (the InterpretML library has a merge function; suitability still to be checked)</td><td>The models' curves, not data</td><td>Stays explainable, which is rare for federated learning, but each node needs enough labels, and the merged model must be re-calibrated locally</td></tr>
+          <tr><td><strong>Federated averaging</strong> of an autoencoder (e.g. with the Flower library)</td><td>Neural-network weights</td><td>Hard to explain, easier to poison; only worth it if the autoencoder wins in Goal 1's comparison</td></tr>
+        </tbody>
+      </table></div>
+      <p>Why patterns first: they are readable, cheap and auditable. A person can read every item before it is used.</p>
+    </section>
+
+    <section id="experiment">
+      <h2>Phase 2 experiment: proving collective defense</h2>
+      <ul>
+        <li><strong>Setup:</strong> 5 simulated neighborhoods with different profiles (coastal vs arid south, 10 % vs 40 % solar, different meter models) and one broker. Messages are signed files exchanged locally.</li>
+        <li><strong>Scenario:</strong> a new problem (night-time under-reporting, or a firmware bug on meter model MM-C) appears at neighborhood 1 on day D, then at neighborhoods 2–5 between day D+14 and D+28.</li>
+        <li><strong>Three versions compared:</strong> each neighborhood alone · sharing · sharing with neighborhood 5 deliberately sending bad patterns.</li>
+        <li><strong>Measured:</strong> how much earlier neighborhoods 2–5 detect the problem thanks to sharing; extra false matches; share of bad patterns rejected by the silent test; bytes shared per month; proof that no forbidden field was ever sent.</li>
+      </ul>
+      <footer class="foot"><a href="goal3-governance.html">← Goal 3 · Decisions</a> · <a href="index.html">Back to the overview</a></footer>
+    </section>
+  </main>
+</div>
+</body>
+</html>

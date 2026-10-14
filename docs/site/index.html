@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EnergyMind Explained</title>
+<meta name="description" content="The whole EnergyMind project in simple terms: what we monitor, the physics, how data flows, what is rules vs AI vs human, scenarios, and the operator app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2"/></svg>EnergyMind</a>
+    <nav class="nav" aria-label="Pages">
+      <a href="index.html" aria-current="page">Overview</a>
+      <a href="goal1-detection.html">1 · Detection</a>
+      <a href="goal2-confidence.html">2 · Confidence</a>
+      <a href="goal3-governance.html">3 · Decisions</a>
+      <a href="goal4-noosphere.html">4 · Sharing</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page">
+  <aside class="toc" aria-label="On this page">
+    <p class="toc-title">On this page</p>
+    <ol>
+      <li><a href="#problem">The problem</a></li>
+      <li><a href="#monitor">What we watch</a></li>
+      <li><a href="#physics">Physics you need</a></li>
+      <li><a href="#trick">The core trick</a></li>
+      <li><a href="#flow">Input to output</a></li>
+      <li><a href="#who">Rules, AI, humans</a></li>
+      <li><a href="#training">Do we train models?</a></li>
+      <li><a href="#data">Where data comes from</a></li>
+      <li><a href="#scenarios">Scenarios</a></li>
+      <li><a href="#app">Using the app</a></li>
+      <li><a href="#roadmap">How we build it</a></li>
+      <li><a href="#goals">The four goals</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero" id="top">
+      <p class="eyebrow">TSYP14 · EnergyMind Tunisia · Smart-metered neighborhood</p>
+      <h1>EnergyMind, explained simply</h1>
+      <p class="lead">EnergyMind is a <strong>trust checker</strong>. It sits between the electricity data coming from a neighborhood and the computer systems that act on that data. For every reading it asks one question: <strong>is the grid really doing this, or is the measurement wrong?</strong> Then it says how sure it is, explains why, and decides whether it may fix the problem alone or must call a person.</p>
+      <div class="callout">
+        <h3>The doctor analogy</h3>
+        <p>A thermometer shows 41 °C. Either the patient has a real fever, or the thermometer is broken. A good doctor does not guess. The doctor uses a second thermometer, looks at other symptoms, and checks whether something explains it (the patient just came in from 45 °C heat). Then the doctor decides: treat the patient, or replace the thermometer.</p>
+        <p><strong>EnergyMind does exactly this for electricity meters.</strong> The "second thermometers" are the neighboring meters and the meter at the transformer. The "other symptoms" are the laws of physics, the weather and the time of day.</p>
+      </div>
+    </section>
+
+    <!-- PROBLEM -->
+    <section id="problem">
+      <p class="sec-num">01</p>
+      <h2>The problem we solve</h2>
+      <p>A neighborhood produces thousands of electricity readings every day. When a number looks strange, there are only two possible stories, and they need <strong>opposite</strong> responses.</p>
+      <div class="grid2">
+        <div class="card">
+          <p class="eyebrow">Story A · the world changed</p>
+          <h3>The number is right. Something real is happening.</h3>
+          <ul>
+            <li>A heat wave pushes everyone's air conditioning on, so voltage drops.</li>
+            <li>A power cut (outage) on the street.</li>
+            <li>Solar panels at noon push voltage too high.</li>
+            <li>A loose cable connection in one house slowly gets worse (fire risk).</li>
+            <li>A solar inverter breaks.</li>
+          </ul>
+          <p><strong>Right response:</strong> keep the data, alert a person, fix the grid or the equipment. <strong>Never hide it.</strong></p>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Story B · the measurement lies</p>
+          <h3>Nothing changed. The data is wrong.</h3>
+          <ul>
+            <li>A meter was badly calibrated after replacement (it reads a bit too low).</li>
+            <li>A sensor slowly drifts over weeks.</li>
+            <li>A meter freezes and repeats the same number.</li>
+            <li>Corrupted messages, missing data, wrong timestamps.</li>
+            <li>Someone tampers with a meter to pay less, or a hacker sends fake data.</li>
+          </ul>
+          <p><strong>Right response:</strong> stop the bad numbers from reaching billing and automation, use an estimate instead, repair the sensor. For tampering or hacking, call a person.</p>
+        </div>
+      </div>
+      <p>Today, the systems that use these numbers (billing, forecasting, automatic grid control) cannot tell A from B. A wrong number can create a wrong bill or a wrong automatic action. A real problem dismissed as "bad data" can be dangerous. <strong>EnergyMind's job is to tell A from B, say how sure it is, explain why, and route the decision to the right place.</strong></p>
+      <p class="note">The challenge brief calls this the "trust layer". We use three labels instead of two, because a broken piece of equipment (real but local) needs a third response: a repair crew. The three labels are <span class="cls cls-grid">GRID EVENT</span> <span class="cls cls-equip">EQUIPMENT FAULT</span> <span class="cls cls-data">DATA PROBLEM</span></p>
+    </section>
+
+    <!-- MONITOR -->
+    <section id="monitor">
+      <p class="sec-num">02</p>
+      <h2>What we watch: one neighborhood</h2>
+      <p>One "node" is one residential neighborhood. A transformer brings electricity down to 230 V, and one street cable feeds about 55 homes. Every home has a smart meter. Some homes also have solar panels on the roof.</p>
+      <figure>
+        <div class="fig">
+          <svg class="sv" viewBox="0 0 760 270" role="img" aria-label="A transformer with its meter TM-01 feeds a street cable. Each home on the cable has a smart meter; some homes have solar panels. A weather feed adds temperature and sunlight.">
+            <circle cx="726" cy="34" r="13" class="f-sun"/>
+            <text x="704" y="38" text-anchor="end" class="t-muted">Weather feed: temperature, sunlight</text>
+            <text x="70" y="70" text-anchor="middle" class="t-title">Transformer</text>
+            <rect x="16" y="80" width="108" height="62" rx="8" class="b-box"/>
+            <circle cx="61" cy="104" r="12" class="s-ink" stroke-width="1.5"/>
+            <circle cx="79" cy="104" r="12" class="s-ink" stroke-width="1.5"/>
+            <text x="70" y="134" text-anchor="middle" class="t-mono">MV → 230/400 V</text>
+            <line x1="124" y1="111" x2="132" y2="111" class="s-ink" stroke-width="2"/>
+            <rect x="132" y="96" width="50" height="30" rx="5" class="b-meter"/>
+            <text x="157" y="115" text-anchor="middle" class="t-mono">TM-01</text>
+            <line x1="182" y1="111" x2="744" y2="111" class="s-ink" stroke-width="3"/>
+            <text x="470" y="97" text-anchor="middle" class="t-muted">Street cable · 3 phases (A, B, C) · 230 V per phase</text>
+
+            <g>
+              <line x1="230" y1="111" x2="230" y2="132" class="s-ink" stroke-width="1.5"/>
+              <rect x="213" y="132" width="34" height="18" rx="4" class="b-meter"/><text x="230" y="145" text-anchor="middle" class="t-mono">SM</text>
+              <line x1="230" y1="150" x2="230" y2="162" class="s-ink" stroke-width="1.5"/>
+              <polygon points="200,186 230,162 260,186" class="b-house"/><rect x="206" y="186" width="48" height="38" class="b-house"/>
+              <text x="230" y="244" text-anchor="middle" class="t-mono">SM-001</text>
+            </g>
+            <g>
+              <line x1="330" y1="111" x2="330" y2="132" class="s-ink" stroke-width="1.5"/>
+              <rect x="313" y="132" width="34" height="18" rx="4" class="b-meter"/><text x="330" y="145" text-anchor="middle" class="t-mono">SM</text>
+              <line x1="330" y1="150" x2="330" y2="162" class="s-ink" stroke-width="1.5"/>
+              <polygon points="300,186 330,162 360,186" class="b-house"/><rect x="306" y="186" width="48" height="38" class="b-house"/>
+              <polygon points="335,166 351,179 348,183 332,170" class="b-pv"/>
+              <text x="330" y="244" text-anchor="middle" class="t-mono">SM-017</text>
+              <text x="330" y="259" text-anchor="middle" class="t-muted">+ solar meter</text>
+            </g>
+            <g>
+              <line x1="430" y1="111" x2="430" y2="132" class="s-ink" stroke-width="1.5"/>
+              <rect x="413" y="132" width="34" height="18" rx="4" class="b-meter"/><text x="430" y="145" text-anchor="middle" class="t-mono">SM</text>
+              <line x1="430" y1="150" x2="430" y2="162" class="s-ink" stroke-width="1.5"/>
+              <polygon points="400,186 430,162 460,186" class="b-house"/><rect x="406" y="186" width="48" height="38" class="b-house"/>
+              <text x="430" y="244" text-anchor="middle" class="t-mono">SM-024</text>
+            </g>
+            <g>
+              <line x1="530" y1="111" x2="530" y2="132" class="s-ink" stroke-width="1.5"/>
+              <rect x="513" y="132" width="34" height="18" rx="4" class="b-meter"/><text x="530" y="145" text-anchor="middle" class="t-mono">SM</text>
+              <line x1="530" y1="150" x2="530" y2="162" class="s-ink" stroke-width="1.5"/>
+              <polygon points="500,186 530,162 560,186" class="b-house"/><rect x="506" y="186" width="48" height="38" class="b-house"/>
+              <text x="530" y="244" text-anchor="middle" class="t-mono">SM-033</text>
+            </g>
+            <g>
+              <line x1="630" y1="111" x2="630" y2="132" class="s-ink" stroke-width="1.5"/>
+              <rect x="613" y="132" width="34" height="18" rx="4" class="b-meter"/><text x="630" y="145" text-anchor="middle" class="t-mono">SM</text>
+              <line x1="630" y1="150" x2="630" y2="162" class="s-ink" stroke-width="1.5"/>
+              <polygon points="600,186 630,162 660,186" class="b-house"/><rect x="606" y="186" width="48" height="38" class="b-house"/>
+              <polygon points="635,166 651,179 648,183 632,170" class="b-pv"/>
+              <text x="630" y="244" text-anchor="middle" class="t-mono">SM-041</text>
+              <text x="630" y="259" text-anchor="middle" class="t-muted">+ solar meter</text>
+            </g>
+            <text x="712" y="200" text-anchor="middle" class="t-muted">… 55 homes</text>
+            <text x="712" y="216" text-anchor="middle" class="t-muted">in total</text>
+          </svg>
+        </div>
+        <figcaption>The transformer meter (TM-01) sees the <em>total</em> of the street. Each smart meter (SM) sees its own home. Homes on the same phase share the same cable, so their voltages should move together. This built-in redundancy is what lets us tell real events from bad data.</figcaption>
+      </figure>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Device</th><th>What it measures (simple words)</th><th>How often</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Transformer meter</strong> <span class="mono">TM-01</span></td><td>Voltage, current and power leaving the transformer, per phase. Also logs power-quality events (sudden voltage dips or spikes).</td><td>Every minute</td></tr>
+            <tr><td><strong>Smart meters</strong> <span class="mono">SM-001…055</span></td><td>Each home's voltage, current, power, and its energy counter (kWh). Sends a "last gasp" message when the power goes off.</td><td>Every 15 minutes</td></tr>
+            <tr><td><strong>Solar meters</strong> <span class="mono">PG-…</span></td><td>How much electricity the rooftop panels produce.</td><td>Every 15 minutes</td></tr>
+            <tr><td><strong>Weather and calendar</strong></td><td>Air temperature, sunlight strength, holidays, Ramadan.</td><td>Every hour</td></tr>
+            <tr><td><strong>Records</strong></td><td>Which home is on which phase, cable lengths, meter model, installation and calibration dates.</td><td>When they change</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PHYSICS -->
+    <section id="physics">
+      <p class="sec-num">03</p>
+      <h2>The physics you need (and why we need it)</h2>
+      <p>You do not need to be an electrical engineer. These twelve ideas are enough to understand every check EnergyMind makes. Each one says what it is, a real example, and what we use it for.</p>
+      <div class="grid2">
+        <div class="card">
+          <h3>Voltage (V)</h3>
+          <p>The electrical "pressure" in the wire. In Tunisia homes get <span class="mono">230 V</span>. The European supply standard (EN 50160) allows ±10 %, so <span class="mono">207–253 V</span> is normal.</p>
+          <p class="small muted"><strong>We use it to</strong> spot dangerous highs and lows, and as the main signal for comparing neighbors.</p>
+        </div>
+        <div class="card">
+          <h3>Current (I)</h3>
+          <p>How much electricity is flowing, in amperes (A). A kettle pulls about 9 A, a home at rest maybe 1 A.</p>
+          <p class="small muted"><strong>We use it to</strong> check that a meter's numbers fit together, and to see how a home's own load affects its voltage.</p>
+        </div>
+        <div class="card">
+          <h3>Power (P) and energy (kWh)</h3>
+          <p>Power is how fast energy is used, in kW. Energy is power × time: 2 kW for 30 minutes = <span class="mono">1 kWh</span>. The meter's energy counter can <strong>only go up</strong>.</p>
+          <p class="small muted"><strong>We use it to</strong> catch corrupted counters (a counter that goes down is impossible).</p>
+        </div>
+        <div class="card">
+          <h3>The meter's own consistency</h3>
+          <p>A meter reports P, Q (reactive power, the "back-and-forth" part of the current that does no useful work), V and I. Physics ties them together:</p>
+          <code class="formula">√(P² + Q²) = V × I</code>
+          <p class="small muted"><strong>We use it to</strong> catch a meter whose numbers don't fit. If one channel is wrong (for example, a scaling error), this equation breaks.</p>
+        </div>
+        <div class="card">
+          <h3>Per-unit (pu)</h3>
+          <p>A value divided by its normal value. 230 V = <span class="mono">1.00 pu</span>; 214 V = <span class="mono">0.93 pu</span>.</p>
+          <p class="small muted"><strong>We use it to</strong> compare everything on the same scale, and to share patterns with other neighborhoods without sharing raw numbers.</p>
+        </div>
+        <div class="card">
+          <h3>Voltage drop (Ohm's law)</h3>
+          <p>A cable has resistance (R). When current flows, some voltage is "lost" along the way: <span class="mono">drop = R × I</span>. So homes far from the transformer get lower voltage, and a home's voltage dips a little when it switches on something big.</p>
+          <p class="small muted"><strong>We use it to</strong> predict what each meter <em>should</em> read. This prediction is the heart of the project.</p>
+        </div>
+        <div class="card">
+          <h3>Impedance and loose connections</h3>
+          <p>Impedance (Z) is resistance in a wider sense. A loose or corroded connection has higher impedance, so the home's voltage dips <strong>more</strong> each time it uses power, and the connection heats up (a fire risk).</p>
+          <p class="small muted"><strong>We use it to</strong> detect a degrading connection: dips that grow week after week and follow that home's own load.</p>
+        </div>
+        <div class="card">
+          <h3>Energy balance (conservation)</h3>
+          <p>Energy cannot disappear. What leaves the transformer = what all homes use − what solar panels inject + small cable losses.</p>
+          <code class="formula">E_transformer ≈ Σ E_homes − Σ E_solar + losses</code>
+          <p class="small muted"><strong>We use it to</strong> notice "missing" energy. That usually means a meter under-reports (tampering or a scaling error) or that losses are rising.</p>
+        </div>
+        <div class="card">
+          <h3>Losses grow with I²</h3>
+          <p>Cable heating losses grow with the <strong>square</strong> of the current. If total load doubles, losses roughly quadruple.</p>
+          <p class="small muted"><strong>We use it to</strong> tell "missing energy because cables are aging" (it follows the street's total load squared) from "missing energy because one meter under-reports" (it follows one home's usual pattern).</p>
+        </div>
+        <div class="card">
+          <h3>Solar pushes voltage up</h3>
+          <p>At sunny noon, homes with panels produce more than they use and push power <strong>back</strong> toward the transformer (reverse power flow). This raises voltage along the street, sometimes above 253 V.</p>
+          <p class="small muted"><strong>We use it to</strong> recognize a real overvoltage and not blame a sensor for it.</p>
+        </div>
+        <div class="card">
+          <h3>Sags, swells, outages</h3>
+          <p><strong>Sag</strong>: voltage drops below 90 % for a short time. <strong>Swell</strong>: rises above 110 %. <strong>Outage</strong>: almost no voltage (below 10 %).</p>
+          <p class="small muted"><strong>We use it to</strong> label real grid events with standard definitions (IEEE 1159).</p>
+        </div>
+        <div class="card">
+          <h3>Same phase, same pressure</h3>
+          <p>Homes are spread over three phases (A, B, C). Homes on the same phase share the same upstream wire, so their voltages rise and fall <strong>together</strong>.</p>
+          <p class="small muted"><strong>We use it to</strong> spot a meter that disagrees with everyone around it. Comparisons are always made inside one phase.</p>
+        </div>
+      </div>
+      <figure>
+        <div class="fig">
+          <svg class="sv" viewBox="0 0 640 230" role="img" aria-label="Voltage along the street. In the evening peak it falls from the transformer to the end of the street. At sunny noon it rises and can cross the 253 V limit.">
+            <rect x="70" y="49" width="540" height="122" class="f-band"/>
+            <line x1="70" y1="49" x2="610" y2="49" class="s-muted" stroke-dasharray="4 4"/>
+            <line x1="70" y1="171" x2="610" y2="171" class="s-muted" stroke-dasharray="4 4"/>
+            <line x1="70" y1="30" x2="70" y2="195" class="s-muted"/>
+            <line x1="70" y1="195" x2="610" y2="195" class="s-muted"/>
+            <text x="62" y="53" text-anchor="end" class="t-mono">253 V</text>
+            <text x="62" y="114" text-anchor="end" class="t-mono">230 V</text>
+            <text x="62" y="175" text-anchor="end" class="t-mono">207 V</text>
+            <text x="80" y="66" class="t-muted">Allowed band (EN 50160)</text>
+            <polyline points="70,105 200,122 330,136 460,148 600,158" class="s-grid" stroke-width="2.5"/>
+            <polyline points="70,99 200,85 330,70 460,55 600,41" class="s-bad" stroke-width="2.5"/>
+            <circle cx="600" cy="41" r="4" class="f-bad"/>
+            <text x="596" y="28" text-anchor="end" class="t-bad">Sunny noon: solar pushes power back, voltage rises</text>
+            <text x="596" y="186" text-anchor="end" class="t-grid">Evening peak: voltage sags along the street</text>
+            <text x="70" y="214" class="t-muted">Transformer</text>
+            <text x="610" y="214" text-anchor="end" class="t-muted">End of street →</text>
+          </svg>
+        </div>
+        <figcaption>Voltage is not the same everywhere on the street. Physics tells us how it should change with distance, load and sunlight. A meter that does not follow this pattern is suspicious.</figcaption>
+      </figure>
+    </section>
+
+    <!-- TRICK -->
+    <section id="trick">
+      <p class="sec-num">04</p>
+      <h2>The core trick: predict, then compare</h2>
+      <p>For every meter, every 15 minutes, EnergyMind computes an <strong>expected value</strong>: what this meter <em>should</em> read, based on the transformer meter, the neighbors on the same phase, and the home's own current (voltage drop). We call this the <strong>virtual sensor</strong>.</p>
+      <code class="formula">expected voltage of home i ≈ (voltage of neighbors and transformer) − (cable resistance × current of home i)</code>
+      <p>Then we look at the <strong>gap</strong> between what the meter says and what we expected. Here is why this works so well:</p>
+      <figure>
+        <div class="fig">
+          <svg class="sv" viewBox="0 0 720 256" role="img" aria-label="Two cases. In case 1 all meters and the transformer drop together, so it is a real grid event. In case 2 only SM-017 drops, so it is a data problem.">
+            <text x="40" y="22" class="t-title">Case 1 · Everyone drops together</text>
+            <text x="390" y="22" class="t-title">Case 2 · Only SM-017 drops</text>
+            <rect x="40" y="40" width="290" height="160" class="s-line"/>
+            <rect x="390" y="40" width="290" height="160" class="s-line"/>
+            <text x="34" y="90" text-anchor="end" class="t-mono">230 V</text>
+            <text x="34" y="174" text-anchor="end" class="t-mono">214 V</text>
+            <text x="384" y="90" text-anchor="end" class="t-mono">230 V</text>
+            <text x="384" y="174" text-anchor="end" class="t-mono">214 V</text>
+            <line x1="180" y1="40" x2="180" y2="200" class="s-muted" stroke-dasharray="3 4"/>
+            <line x1="530" y1="40" x2="530" y2="200" class="s-muted" stroke-dasharray="3 4"/>
+            <text x="180" y="216" text-anchor="middle" class="t-mono">14:00</text>
+            <text x="530" y="216" text-anchor="middle" class="t-mono">14:00</text>
+            <polyline points="40,84 180,86 196,160 330,164" class="s-muted" stroke-width="1.5"/>
+            <polyline points="40,88 180,90 196,166 330,168" class="s-muted" stroke-width="1.5"/>
+            <polyline points="40,93 180,93 196,172 330,175" class="s-muted" stroke-width="1.5"/>
+            <polyline points="40,80 180,80 196,152 330,156" class="s-ink" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <polyline points="40,90 180,91 196,170 330,170" class="s-data" stroke-width="2.5"/>
+            <text x="322" y="192" text-anchor="end" class="t-grid">→ real GRID EVENT</text>
+            <polyline points="390,84 680,85" class="s-muted" stroke-width="1.5"/>
+            <polyline points="390,88 680,89" class="s-muted" stroke-width="1.5"/>
+            <polyline points="390,93 680,93" class="s-muted" stroke-width="1.5"/>
+            <polyline points="390,80 680,80" class="s-ink" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <polyline points="390,90 530,91 546,170 680,170" class="s-data" stroke-width="2.5"/>
+            <text x="672" y="192" text-anchor="end" class="t-data">→ DATA PROBLEM</text>
+            <line x1="40" y1="242" x2="62" y2="242" class="s-muted" stroke-width="1.5"/>
+            <text x="68" y="246" class="t-muted">neighbor meters</text>
+            <line x1="180" y1="242" x2="202" y2="242" class="s-ink" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="208" y="246" class="t-muted">transformer meter TM-01</text>
+            <line x1="390" y1="242" x2="412" y2="242" class="s-data" stroke-width="2.5"/>
+            <text x="418" y="246" class="t-muted">SM-017 (the meter under question)</text>
+          </svg>
+        </div>
+        <figcaption>In both cases SM-017 reads 214 V. In case 1 its neighbors and the transformer drop too, so the expected value drops with it and the gap stays small: the grid really changed. In case 2 nothing else moved, the expected value stays at 230 V and the gap is large: the meter is lying.</figcaption>
+      </figure>
+      <div class="callout">
+        <p><strong>The key idea in one line:</strong> during a real event, the prediction moves with the reading. During a data problem, it does not. So a small gap means "trust the reading", a large gap means "suspect the meter". Everything else in the project builds on this.</p>
+      </div>
+    </section>
+
+    <!-- FLOW -->
+    <section id="flow">
+      <p class="sec-num">05</p>
+      <h2>From first input to last output</h2>
+      <p>This is the full journey of one 15-minute cycle. The tag on each step shows <strong>who</strong> does the work:</p>
+      <p class="chain" style="margin-bottom:6px">
+        <span class="who who-device">Device</span>
+        <span class="who who-rule">Fixed rule</span>
+        <span class="who who-learn">Learned from data</span>
+        <span class="who who-ai">AI decision</span>
+        <span class="who who-human">Human</span>
+      </p>
+      <p class="small muted">The times are an example: the readings for 14:00–14:15 on a summer day.</p>
+      <ol class="flow">
+        <li><div class="box">
+          <h3>Meters send their readings</h3>
+          <p>55 smart meters, the solar meters and the transformer meter report. The weather feed adds temperature and sunlight.</p>
+          <div class="meta"><span class="who who-device">Device</span><span class="time">14:15</span><span class="io"><b>Out:</b> raw readings</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Collect and line up</h3>
+          <p>All readings for 14:00–14:15 are put side by side. The system waits 5 extra minutes for late messages. Anything that arrives even later triggers a re-check.</p>
+          <div class="meta"><span class="who who-rule">Fixed rule</span><span class="time">14:20</span><span class="io"><b>Out:</b> one table of all sensors</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Sanity checks</h3>
+          <p>Impossible values (negative voltage), duplicate timestamps, unknown meter IDs, a counter that went down. Failed checks are <strong>kept as clues</strong>, not deleted.</p>
+          <div class="meta"><span class="who who-rule">Fixed rule</span><span class="io"><b>Out:</b> readings + warning flags</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Compute what each sensor should read</h3>
+          <p>Virtual sensor (voltage from neighbors and physics), each home's normal consumption for this hour and temperature, expected solar output from sunlight, the street's energy balance.</p>
+          <div class="meta"><span class="who who-learn">Learned from data</span><span class="who who-rule">Physics formulas</span><span class="io"><b>Out:</b> expected values and gaps</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Measure patterns</h3>
+          <p>About 20 measurements per sensor: size of the gap, trend over 7 days, how long a value has been frozen, how much data is missing, correlation with neighbors, and so on.</p>
+          <div class="meta"><span class="who who-rule">Fixed formulas</span><span class="io"><b>Out:</b> features</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Detectors raise flags</h3>
+          <p>Several detectors look at the features, each specialized: physics rules, gap size, slow drift, missing energy, solar performance, and an Isolation Forest model that spots unusual combinations.</p>
+          <div class="meta"><span class="who who-rule">Rules</span><span class="who who-learn">Trained model</span><span class="io"><b>Out:</b> flags with a score</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Group flags into incidents</h3>
+          <p>41 meters flagged at once on phase B become <strong>one</strong> incident, not 41 alerts.</p>
+          <div class="meta"><span class="who who-rule">Fixed rule</span><span class="io"><b>Out:</b> incidents</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Fill the evidence card</h3>
+          <p>For each incident, about 20 clues: how widespread, does the transformer confirm it, does physics break, is it explained by the heat, did it start right after a meter replacement…</p>
+          <div class="meta"><span class="who who-rule">Fixed formulas</span><span class="io"><b>Out:</b> evidence card</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Decide what it is</h3>
+          <p><span class="cls cls-grid">GRID EVENT</span>, <span class="cls cls-equip">EQUIPMENT FAULT</span>, <span class="cls cls-data">DATA PROBLEM</span>, or <span class="cls cls-amb">AMBIGUOUS</span>. Phase 1 uses a readable rule table. Phase 2 uses a trained but fully explainable model (EBM). Safety rules sit on top: if other sources confirm a deviation, it can never be called "just bad data".</p>
+          <div class="meta"><span class="who who-ai">AI decision</span><span class="io"><b>Out:</b> verdict</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>How sure, and why</h3>
+          <p>A confidence score (how often this kind of verdict was right when tested), a band (HIGH / MEDIUM / LOW), reason codes, and a plain-English explanation filled from templates, so no sentence is made up.</p>
+          <div class="meta"><span class="who who-learn">Learned calibration</span><span class="who who-rule">Templates</span><span class="io"><b>Out:</b> confidence + explanation</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Decide who acts</h3>
+          <p>A policy written by humans decides the tier: <span class="tier tier-0">T0</span> fix alone, <span class="tier tier-1">T1</span> fix alone and have a person review, <span class="tier tier-2">T2</span> a person must approve, <span class="tier tier-3">T3</span> emergency.</p>
+          <div class="meta"><span class="who who-rule">Policy written by humans</span><span class="who who-ai">AI applies it</span><span class="io"><b>Out:</b> decision</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Act</h3>
+          <p>Either the AI applies a <strong>reversible data fix</strong> (hide the bad reading from billing and automation, use an estimate, draft a repair ticket), or the incident goes to the operator's screen.</p>
+          <div class="meta"><span class="who who-ai">AI (data only)</span><span class="who who-human">Operator</span><span class="time">14:20–14:21</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Write everything in the logbook</h3>
+          <p>What was detected, what was concluded, why, what was done and by whom. Each entry is chained to the previous one with a hash, so nobody can secretly edit history.</p>
+          <div class="meta"><span class="who who-rule">Fixed rule</span><span class="io"><b>Out:</b> audit trail</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Deliver trusted data</h3>
+          <p>Billing, forecasting and control systems receive every reading with a label: <span class="mono">TRUSTED</span>, <span class="mono">SUSPECT</span>, <span class="mono">QUARANTINED</span> or <span class="mono">SUBSTITUTED</span> (replaced by an estimate). This is the final output.</p>
+          <div class="meta"><span class="who who-rule">Fixed rule</span><span class="io"><b>Out:</b> trusted data stream</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Learn from the operator</h3>
+          <p>Every operator decision becomes a label. Each week the confidence numbers are updated; each month models can be retrained, but only if they pass tests and a person approves.</p>
+          <div class="meta"><span class="who who-learn">Learning</span><span class="who who-human">Human approval</span><span class="time">weekly / monthly</span></div>
+        </div></li>
+        <li><div class="box">
+          <h3>Share lessons with other neighborhoods</h3>
+          <p>Confirmed patterns ("this is what a new tampering trick looks like") are shared with other neighborhoods <strong>without any private data</strong>, after a person approves.</p>
+          <div class="meta"><span class="who who-rule">Privacy rules</span><span class="who who-human">Human approval</span><span class="time">daily</span></div>
+        </div></li>
+      </ol>
+      <p class="note">There is also a <strong>fast path</strong>: every minute, the transformer meter is checked for sudden dips, spikes and outages, and "last gasp" messages are watched. Emergencies do not wait for the 15-minute cycle.</p>
+    </section>
+
+    <!-- WHO -->
+    <section id="who">
+      <p class="sec-num">06</p>
+      <h2>What is hardcoded, what is learned, what AI decides, what humans decide</h2>
+      <div class="grid2">
+        <div class="card">
+          <p class="eyebrow">Hardcoded (written by us, never changes by itself)</p>
+          <ul>
+            <li>Sanity checks (impossible values, timestamps)</li>
+            <li>Physics formulas (energy balance, √(P²+Q²) = V×I, voltage drop)</li>
+            <li>Standard limits (207–253 V, sag below 90 %)</li>
+            <li>How flags are grouped into incidents</li>
+            <li>The 8 <strong>safety rules</strong> (e.g. a real event can never be hidden)</li>
+            <li>Explanation sentence templates</li>
+            <li>Logbook format and hash chain</li>
+            <li>Privacy rules for sharing</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Learned from data</p>
+          <ul>
+            <li>Each home's normal consumption by hour, season and temperature</li>
+            <li>Virtual sensor coefficients (including each home's cable resistance)</li>
+            <li>Normal cable losses of the street</li>
+            <li>Each solar system's normal efficiency</li>
+            <li>Detector alarm levels (chosen so false alarms stay rare)</li>
+            <li>Isolation Forest (unusual-combination detector)</li>
+            <li>Confidence calibration (how often each verdict was right)</li>
+            <li>Phase 2: the explainable classifier (EBM)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">AI decides alone</p>
+          <ul>
+            <li>Whether something is unusual, and how unusual</li>
+            <li>Which type of event it is, and how sure</li>
+            <li>Which clues to show in the explanation</li>
+            <li>Applying the policy to pick a tier</li>
+            <li><strong>Only for data:</strong> quarantine a reading, use an estimate, ask the meter to re-send, draft a ticket. Every one of these can be undone.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Humans decide</p>
+          <ul>
+            <li>Anything that touches the grid or a customer</li>
+            <li>Every real grid event and every equipment repair</li>
+            <li>Every suspicion of tampering or hacking</li>
+            <li>Every ambiguous or never-seen-before case</li>
+            <li>The policy itself, and giving the AI more freedom</li>
+            <li>What is shared with, and adopted from, other neighborhoods</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout">
+        <p><strong>What the AI does NOT do:</strong> it never switches anything on the grid, never contacts customers, never accuses anyone, and never hides a real event. There is no chatbot or large language model in the decision path. Every decision comes from rules and small, explainable models.</p>
+      </div>
+    </section>
+
+    <!-- TRAINING -->
+    <section id="training">
+      <p class="sec-num">07</p>
+      <h2>Will we train models?</h2>
+      <p><strong>Yes, but small and explainable ones.</strong> No giant neural network: everything trains on a laptop in minutes. There are two kinds of training:</p>
+      <ul>
+        <li><strong>Learning what "normal" looks like</strong> (unsupervised). We show the model normal data only, and it learns the usual patterns. Anything that does not fit is suspicious. No answer key is needed.</li>
+        <li><strong>Learning to name the problem</strong> (supervised). We show the model many examples where we <em>know</em> the answer (because we created the problems ourselves in the simulation). It learns which clues mean "grid event" and which mean "bad meter".</li>
+      </ul>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Model</th><th>What it learns</th><th>Kind</th><th>Retrained</th><th>When</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Consumption profile</strong> (per home)</td><td>Normal use by hour of week, season and temperature</td><td>Simple statistics</td><td>Monthly</td><td><span class="phase">P1</span></td></tr>
+            <tr><td><strong>Virtual sensor</strong> (per home)</td><td>How a home's voltage relates to neighbors, the transformer and its own current</td><td>Robust linear regression</td><td>Monthly</td><td><span class="phase">P1</span></td></tr>
+            <tr><td><strong>Loss model</strong> (per street)</td><td>Normal energy lost in cables vs total load</td><td>Curve fit</td><td>Monthly</td><td><span class="phase">P2</span></td></tr>
+            <tr><td><strong>Solar model</strong> (per system)</td><td>Normal output for a given sunlight</td><td>Ratio fit</td><td>Monthly</td><td><span class="phase">P2</span></td></tr>
+            <tr><td><strong>Isolation Forest</strong></td><td>Which combinations of measurements are unusual</td><td>Unsupervised ML</td><td>Monthly</td><td><span class="phase">P1</span></td></tr>
+            <tr><td><strong>Drift detector (CUSUM)</strong></td><td>Nothing heavy: a running sum, with alarm levels tuned on test data</td><td>Statistics</td><td>When tuned</td><td><span class="phase">P1</span></td></tr>
+            <tr><td><strong>Confidence calibration</strong></td><td>How often each verdict was right</td><td>Counting / isotonic fit</td><td>Weekly</td><td><span class="phase">P1</span> → <span class="phase">P2</span></td></tr>
+            <tr><td><strong>EBM classifier</strong></td><td>Which clues point to grid / equipment / data</td><td>Supervised, glass-box ML</td><td>Monthly, after tests</td><td><span class="phase">P2</span></td></tr>
+            <tr><td>One-Class SVM, Autoencoder</td><td>Same job as Isolation Forest</td><td>Unsupervised ML</td><td>Comparison only</td><td><span class="phase">P2</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>How a new model replaces an old one:</strong> it first runs silently next to the current one for two weeks (shadow mode). It goes live only if it does better on fixed tests and a person approves.</p>
+    </section>
+
+    <!-- DATA -->
+    <section id="data">
+      <p class="sec-num">08</p>
+      <h2>Where the data comes from</h2>
+      <p>Real electricity data with labelled problems almost does not exist, and the challenge expects simulation. We build a realistic neighborhood in software, then break it on purpose. Because we break it ourselves, we know exactly where every problem is: that is our <strong>answer key</strong>.</p>
+      <ol class="flow">
+        <li><div class="box"><h3>Build the street</h3><p>Use a real published street layout (IEEE European Low-Voltage Test Feeder: 55 homes) with real cable lengths.</p></div></li>
+        <li><div class="box"><h3>Give homes realistic habits</h3><p>Use public household consumption data, adapted to Tunisia: more air conditioning when it is hot (temperature from Open-Meteo), Ramadan evening patterns, holidays. Add solar production for Tunisian locations (PVGIS).</p></div></li>
+        <li><div class="box"><h3>Apply physics</h3><p>Compute every home's voltage and current so that all numbers are physically consistent. Phase 1 uses a fast simplified formula; Phase 2 uses a full power-flow simulator (pandapower).</p></div></li>
+        <li><div class="box"><h3>Break it on purpose</h3><p>Inject 17 kinds of problems at three difficulty levels, following a written recipe (a config file). The low-difficulty ones are hidden inside normal noise, so they are hard to find.</p></div></li>
+        <li><div class="box"><h3>Keep the answer key</h3><p>A file lists every injected problem: what, where, when and how strong.</p></div></li>
+        <li><div class="box"><h3>Split the year</h3><p>Some weeks of every month are used for training, some for checking, some for the final exam, so every season appears in each part. The final exam uses different random problems from training.</p></div></li>
+      </ol>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Family</th><th>Problems we inject (simple words)</th></tr></thead>
+          <tbody>
+            <tr><td><span class="cls cls-grid">GRID EVENT</span></td><td>Voltage sag from upstream · solar overvoltage at noon · power cut · heat-wave overload</td></tr>
+            <tr><td><span class="cls cls-equip">EQUIPMENT</span></td><td>Solar inverter breaks · home connection slowly degrades · transformer losses slowly rise</td></tr>
+            <tr><td><span class="cls cls-data">DATA PROBLEM</span></td><td>Slow drift · constant offset · wrong scale (e.g. watts vs kilowatts) · frozen value · growing noise · spikes and corrupted values · missing data · wrong clock · under-reporting (tampering) · fake or replayed data (hacking)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SCENARIOS -->
+    <section id="scenarios">
+      <p class="sec-num">09</p>
+      <h2>Scenarios: what happens, step by step</h2>
+      <p>Nine real-life situations, from what happens in the world to what the operator sees.</p>
+
+      <article class="scenario">
+        <header><h3>1 · A normal hot summer evening</h3><span class="cls cls-amb">NO INCIDENT</span></header>
+        <dl>
+          <dt>In reality</dt><dd>Everyone comes home, cooks and turns on air conditioning. Voltage dips to 221 V at the end of the street.</dd>
+          <dt>What data shows</dt><dd>Higher load and lower voltage, but exactly as expected for 20:00 at 38 °C.</dd>
+          <dt>System concludes</dt><dd>Gaps to expected values are small. The detectors stay quiet.</dd>
+          <dt>What happens</dt><dd>All readings are delivered as <span class="mono">TRUSTED</span>. The operator sees nothing.</dd>
+          <dt>Lesson</dt><dd>A busy evening is not an anomaly, because "expected" already includes time of day and temperature.</dd>
+        </dl>
+      </article>
+
+      <article class="scenario">
+        <header><h3>2 · Heat wave overloads the street</h3><span class="cls cls-grid">GRID EVENT</span><span class="tier tier-2">T2</span></header>
+        <dl>
+          <dt>In reality</dt><dd>44 °C. Air conditioners everywhere. The transformer is close to its limit.</dd>
+          <dt>What data shows</dt><dd>41 of 44 meters on phase B read 214–216 V. The transformer meter drops too. Load is 38 % above the usual profile.</dd>
+          <dt>System concludes</dt><dd>Widespread, confirmed by the transformer, explained by temperature: real overload. Confidence 0.86, MEDIUM.</dd>
+          <dt>What happens</dt><dd>One incident card goes to the operator. Readings stay <span class="mono">TRUSTED</span> and are <strong>never hidden</strong>.</dd>
+          <dt>Operator does</dt><dd>Reads the card and decides on load relief (for example transferring load). Clicks "Confirm".</dd>
+        </dl>
+      </article>
+
+      <article class="scenario">
+        <header><h3>3 · A meter installed with a calibration error</h3><span class="cls cls-data">DATA PROBLEM</span><span class="tier tier-1">T1</span></header>
+        <dl>
+          <dt>In reality</dt><dd>SM-017 was replaced two days ago and reads 13 V too low.</dd>
+          <dt>What data shows</dt><dd>SM-017 reads 214 V. Neighbors read 228 V, the transformer 230 V. The jump happened all at once.</dd>
+          <dt>System concludes</dt><dd>Alone, sudden, right after a replacement: constant offset (bias). Confidence 0.94, HIGH.</dd>
+          <dt>What happens</dt><dd>The AI quarantines SM-017's voltage (billing and automation stop using it), publishes an estimate instead, and drafts a recalibration ticket. All reversible.</dd>
+          <dt>Operator does</dt><dd>Within 24 h, reviews the card and clicks "Confirm". A technician is sent.</dd>
+        </dl>
+      </article>
+
+      <article class="scenario">
+        <header><h3>4 · A sensor drifts slowly over weeks</h3><span class="cls cls-data">DATA PROBLEM</span><span class="tier tier-1">T1</span></header>
+        <dl>
+          <dt>In reality</dt><dd>SM-008's voltage sensor ages and reads a little higher every day (about +0.075 % per day).</dd>
+          <dt>What data shows</dt><dd>Invisible on any single day. Over days, the gap to the virtual sensor grows in a straight line.</dd>
+          <dt>System concludes</dt><dd>The drift detector (CUSUM) adds up the small daily gaps and raises an alarm 12 days after the drift began, when the gap is +0.9 %. Verdict: drift.</dd>
+          <dt>What happens</dt><dd>Quarantine + estimate + recalibration ticket, then review.</dd>
+          <dt>Lesson</dt><dd>Some problems can only be seen by accumulating evidence over time. That is why there is a dedicated slow detector.</dd>
+        </dl>
+      </article>
+
+      <article class="scenario">
+        <header><h3>5 · Twenty meters go silent: power cut or network problem?</h3><span class="cls cls-grid">OUTAGE</span><span class="tier tier-3">T3</span><span class="muted small">or</span><span class="cls cls-data">COMMS LOSS</span><span class="tier tier-0">T0</span></header>
+        <dl>
+          <dt>Version A</dt><dd>Each meter sent a "last gasp" message before going quiet, and the transformer current dropped. <strong>Real power cut</strong>: immediate emergency alert to the operator.</dd>
+          <dt>Version B</dt><dd>No last gasp, the transformer still shows normal load, and the meters later send their stored readings. <strong>Communication problem</strong>: the AI marks the data as missing and asks the meters to re-send. Nobody needs to be woken up.</dd>
+          <dt>Lesson</dt><dd>The same symptom (silence) has two causes. Small clues tell them apart.</dd>
+        </dl>
+      </article>
+
+      <article class="scenario">
+        <header><h3>6 · A meter under-reports consumption</h3><span class="cls cls-data">SUSPECTED UNDER-REPORTING</span><span class="tier tier-2">T2 always</span></header>
+        <dl>
+          <dt>In reality</dt><dd>Someone tampers with SM-033 so that it records only half of the real consumption.</dd>
+          <dt>What data shows</dt><dd>SM-033's consumption halves overnight, but the weather did not change. The street now has about 3 % "missing" energy, and the missing amount follows SM-033's usual daily pattern. Voltage at that home still dips as if it used a lot of power.</dd>
+          <dt>System concludes</dt><dd>"Consistent with under-reporting; requires investigation." It never says "theft".</dd>
+          <dt>What happens</dt><dd>Always goes to a person, whatever the confidence. An evidence package is saved.</dd>
+          <dt>Operator does</dt><dd>Decides whether to open an investigation.</dd>
+        </dl>
+      </article>
+
+      <article class="scenario">
+        <header><h3>7 · Fake data replayed by an attacker</h3><span class="cls cls-data">REPLAY / ATTACK</span><span class="tier tier-3">T3</span></header>
+        <dl>
+          <dt>In reality</dt><dd>An attacker replays last Tuesday's transformer data to hide what is really happening.</dd>
+          <dt>What data shows</dt><dd>Today's curve is identical to last week's (correlation 0.9995), but today's weather is different and the homes' meters disagree with it.</dd>
+          <dt>System concludes</dt><dd>Replay attack suspected.</dd>
+          <dt>What happens</dt><dd>Emergency alert. The suspicious data stream is quarantined, and automatic actions that depend on it are frozen. The security team is called.</dd>
+        </dl>
+      </article>
+
+      <article class="scenario">
+        <header><h3>8 · A loose connection getting worse</h3><span class="cls cls-equip">EQUIPMENT FAULT</span><span class="tier tier-2">T2 · high priority</span></header>
+        <dl>
+          <dt>In reality</dt><dd>The cable connection at SM-041's home is loosening and heating up.</dd>
+          <dt>What data shows</dt><dd>SM-041's voltage dips get bigger every week, but only when that home uses power. Its measured connection resistance has tripled. Neighbors are fine.</dd>
+          <dt>System concludes</dt><dd>Physically consistent, so the meter is telling the truth, and it is local: equipment fault, with a safety risk.</dd>
+          <dt>What happens</dt><dd>Repair ticket drafted with the evidence. The operator approves sending a crew.</dd>
+        </dl>
+      </article>
+
+      <article class="scenario">
+        <header><h3>9 · Something never seen before</h3><span class="cls cls-amb">NOVEL</span><span class="tier tier-2">T2</span></header>
+        <dl>
+          <dt>In reality</dt><dd>A new kind of problem appears (for example, a firmware bug in one meter model).</dd>
+          <dt>What data shows</dt><dd>Clearly unusual, but no rule or model recognizes the pattern.</dd>
+          <dt>System concludes</dt><dd>"Novel pattern". It does not pretend to know.</dd>
+          <dt>What happens</dt><dd>Goes to a person, who labels it. After 5 confirmed similar cases, the pattern can be shared with other neighborhoods (Goal 4), so they recognize it the first time.</dd>
+        </dl>
+      </article>
+    </section>
+
+    <!-- APP -->
+    <section id="app">
+      <p class="sec-num">10</p>
+      <h2>Using the app: what the operator does, and what happens behind</h2>
+      <p>The operator is a person in the utility's control room. The app (built in Phase 2 with Streamlit) has six screens: <strong>Queue</strong>, <strong>Incident card</strong>, <strong>Review inbox</strong>, <strong>Network inbox</strong>, <strong>Trust dashboard</strong> and <strong>Logbook</strong>.</p>
+
+      <h3>Screen 1 · The queue (example data)</h3>
+      <div class="mock" role="figure" aria-label="Example of the operator queue">
+        <div class="mock-bar"><span>EnergyMind · Neighborhood N-TUN-017 · Queue</span><span>Wed 15 Jul 2026 · 14:22 · example</span></div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Tier</th><th>Incident</th><th>What</th><th>Type</th><th>Confidence</th><th>Respond within</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tier tier-2">T2</span></td><td class="mono">INC-0032</td><td>Low voltage on phase B, 41 homes</td><td><span class="cls cls-grid">GRID EVENT</span></td><td class="mono">0.86 MEDIUM</td><td class="mono">3 h 58 min</td></tr>
+              <tr><td><span class="tier tier-2">T2</span></td><td class="mono">INC-0029</td><td>SM-041 connection resistance ×3</td><td><span class="cls cls-equip">EQUIPMENT</span></td><td class="mono">0.81 MEDIUM</td><td class="mono">0 h 50 min</td></tr>
+              <tr><td><span class="tier tier-1">T1</span></td><td class="mono">INC-0031</td><td>SM-017 voltage reads 13 V low</td><td><span class="cls cls-data">DATA PROBLEM</span></td><td class="mono">0.94 HIGH</td><td class="mono">23 h 40 min</td></tr>
+              <tr><td><span class="tier tier-0">T0</span></td><td class="mono">Digest</td><td>14 short data glitches fixed automatically</td><td><span class="cls cls-data">DATA PROBLEM</span></td><td class="mono">—</td><td class="mono">daily</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3>Screen 2 · The incident card</h3>
+      <div class="mock mock-card" role="figure" aria-label="Example incident card">
+        <div class="mock-bar"><span>INC-0031 · <span class="tier tier-1">T1</span> fixed automatically, needs review</span><span>Review within 23 h 40 min</span></div>
+        <div class="mock-section">
+          <h4>Very likely a measurement problem: voltage offset on meter SM-017</h4>
+          <span class="mono small">Confidence 0.94 HIGH · Evidence 5 of 5 sources · Severity S2 · Not novel</span>
+        </div>
+        <div class="mock-section"><span class="mock-label">Why</span>
+          <ul><li>SM-017 reads 214 V; physics and neighbors predict 227 V (6.1 standard deviations away)</li><li>Started 2 days after the recorded meter replacement (13 July)</li><li>Sudden jump, constant since</li></ul></div>
+        <div class="mock-section"><span class="mock-label">Ruled out: real voltage problem</span>Transformer meter normal (230 V). Only 1 of 44 neighbors affected.</div>
+        <div class="mock-section"><span class="mock-label">Would change if</span>30 % or more of phase-B neighbors showed the same drop.</div>
+        <div class="mock-section"><div class="plot-ph">chart: SM-017 measured vs expected · neighbor band · start marker</div></div>
+        <div class="mock-section"><span class="mock-label">Track record</span>This rule was right in 94 % of 212 tested cases. Similar past cases: INC-0412 (offset, recalibrated).</div>
+        <div class="mock-section"><span class="mock-label">Already done (reversible)</span>Voltage quarantined · estimate published · recalibration ticket drafted</div>
+        <div class="mock-section btnrow"><span class="btn btn-primary">✓ Confirm</span><span class="btn">↶ Undo actions</span><span class="btn">✎ Reclassify…</span><span class="btn">⇧ Escalate</span></div>
+      </div>
+
+      <h3>What each click does behind the scenes</h3>
+      <div class="lanes">
+        <div class="lane-head">The operator does</div><div class="lane-head">The system does behind</div>
+        <div><span class="lane-tag">Operator</span><strong>Opens the app</strong> and sees the queue.</div>
+        <div><span class="lane-tag">Behind</span>The queue was filled by the policy engine. Incidents are sorted by tier, then severity, then deadline. T0 cases are grouped into a daily digest.</div>
+        <div><span class="lane-tag">Operator</span><strong>Clicks an incident.</strong></div>
+        <div><span class="lane-tag">Behind</span>The card is built from the verdict and explanation <em>already saved in the logbook</em>. Nothing is recomputed, so the operator sees exactly what the AI concluded at 14:20.</div>
+        <div><span class="lane-tag">Operator</span><strong>Clicks "Confirm".</strong></div>
+        <div><span class="lane-tag">Behind</span>The decision is written to the logbook and the incident is closed as resolved. The confirmed answer becomes a training label, and the rule's track record is updated next week.</div>
+        <div><span class="lane-tag">Operator</span><strong>Clicks "Undo actions".</strong></div>
+        <div><span class="lane-tag">Behind</span>SM-017's readings go back to <span class="mono">TRUSTED</span>. Billing and forecasting are told to recompute. The undo is logged and counted as an AI error for that problem type.</div>
+        <div><span class="lane-tag">Operator</span><strong>Clicks "Reclassify"</strong>, picks "real event" and a reason.</div>
+        <div><span class="lane-tag">Behind</span>This is the most serious kind of correction: a real event had been treated as bad data. The AI's freedom for this problem type is <strong>reduced automatically</strong>, a review is opened, and the case is added to the test set.</div>
+        <div><span class="lane-tag">Operator</span><strong>Clicks "Escalate".</strong></div>
+        <div><span class="lane-tag">Behind</span>The incident becomes T3 and the shift supervisor is alerted.</div>
+        <div><span class="lane-tag">Operator</span><strong>Approves an item in the Network inbox</strong> (e.g. "adopt pattern NS-0057 from another neighborhood").</div>
+        <div><span class="lane-tag">Behind</span>The pattern already passed a 14-day silent test on this neighborhood's own data. It is now switched on as a new detector, and the decision is logged and reported to the network.</div>
+        <div><span class="lane-tag">Operator</span><strong>Opens the Trust dashboard.</strong></div>
+        <div><span class="lane-tag">Behind</span>Shows how often the AI was right per problem type, how often it was overruled, and its current freedom levels. It also warns if approvals look like rubber-stamping (98 % approvals in under 5 seconds each).</div>
+      </div>
+    </section>
+
+    <!-- ROADMAP -->
+    <section id="roadmap">
+      <p class="sec-num">11</p>
+      <h2>How we will build it</h2>
+      <div class="grid3">
+        <div class="card">
+          <p class="eyebrow">Phase 1 · by 15 Oct 2026</p>
+          <ul>
+            <li>Proposal and design documents ✔</li>
+            <li>Data generator (simplified physics)</li>
+            <li>Problem injector + answer key</li>
+            <li>Sanity checks and first detectors (rules + Isolation Forest)</li>
+            <li>First measured results</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Phase 2 · by 12 Dec 2026</p>
+          <ul>
+            <li>Full physics simulation (pandapower)</li>
+            <li>All detectors, incidents, verdicts</li>
+            <li>Explainable classifier + confidence calibration</li>
+            <li>Policy engine + logbook</li>
+            <li>Operator app (Streamlit)</li>
+            <li>3–5 neighborhoods sharing knowledge</li>
+            <li>Full evaluation, demo video, report</li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Future · real deployment</p>
+          <ul>
+            <li>Pilot on real utility data, in silent mode first</li>
+            <li>Live data streams instead of files</li>
+            <li>Small computers at substations</li>
+            <li>Connection to the utility's meter and control systems</li>
+            <li>Federated learning between neighborhoods</li>
+          </ul>
+        </div>
+      </div>
+      <h3>Build order (each step uses the previous one)</h3>
+      <ol>
+        <li>Data generator: a clean, realistic year for one neighborhood.</li>
+        <li>Problem injector + answer key.</li>
+        <li>Sanity checks and measurements.</li>
+        <li>"Expected value" models (virtual sensor and the others).</li>
+        <li>Detectors.</li>
+        <li>Incidents + deciding what they are.</li>
+        <li>Confidence + explanations.</li>
+        <li>Policy engine + logbook.</li>
+        <li>Operator app.</li>
+        <li>Several neighborhoods + sharing.</li>
+        <li>Evaluation, demo, report.</li>
+      </ol>
+    </section>
+
+    <!-- GOALS -->
+    <section id="goals">
+      <p class="sec-num">12</p>
+      <h2>The four challenge goals, in detail</h2>
+      <p>Each goal has its own page with the detailed architecture.</p>
+      <div class="goalcards">
+        <a class="goalcard" href="goal1-detection.html"><p class="eyebrow">Goal 1</p><h3>Detection &amp; attribution</h3><p>How readings are checked, how detectors work, and how the system tells grid events, equipment faults and data problems apart.</p><span class="go">Open →</span></a>
+        <a class="goalcard" href="goal2-confidence.html"><p class="eyebrow">Goal 2</p><h3>Confidence &amp; explanations</h3><p>The three numbers, how "how sure" is computed, reason codes, plain-language text, and the tamper-proof logbook.</p><span class="go">Open →</span></a>
+        <a class="goalcard" href="goal3-governance.html"><p class="eyebrow">Goal 3</p><h3>Decisions &amp; governance</h3><p>What the AI may do alone, the tiers, the safety rules, the operator app, and how trust is earned and lost.</p><span class="go">Open →</span></a>
+        <a class="goalcard" href="goal4-noosphere.html"><p class="eyebrow">Goal 4</p><h3>Sharing between neighborhoods</h3><p>What is shared, what stays private, how new knowledge is tested before use, and how it plugs into Goals 1–3.</p><span class="go">Open →</span></a>
+      </div>
+      <footer class="foot">EnergyMind · TSYP14 Technical Challenge · Design v1.0, October 2026. Example values on this page are illustrative, not measured results.</footer>
+    </section>
+  </main>
+</div>
+</body>
+</html>
