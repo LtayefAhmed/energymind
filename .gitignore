@@ -13,3 +13,6 @@ data/external/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Organizer material (challenge brief, rules) is not redistributed here
+*.pdf
